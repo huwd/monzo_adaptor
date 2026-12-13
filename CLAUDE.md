@@ -30,6 +30,10 @@ bundle exec rspec
 # Single test file
 bundle exec rspec spec/monzo_adaptor/rest_api/accounts_spec.rb
 
+# Mutation testing: code changed on this branch, as CI runs it; or everything
+bundle exec mutant run --since origin/main
+bundle exec mutant run
+
 # Check Gemfile.lock for gems with known advisories
 bundle exec bundle-audit check --update
 
@@ -62,6 +66,23 @@ CONTRACT=1 bundle exec rspec spec/contract
 - Unit tests use `include MonzoAdaptor::TestHelpers::RestApi` for stubbing.
 - Contract specs are tagged `contract: true` and excluded by default; enabled with `CONTRACT=1`. They hit `raw.githubusercontent.com` only — no other network access is permitted in specs.
 - Coverage is enforced via SimpleCov when `CI` is set: at least 99% of lines and 95% of branches overall, and 95% and 80% in each file (see `spec/spec_helper.rb`). `CI=1 bundle exec rspec` applies the gates locally.
+
+## Mutation testing
+
+CI fails a pull request with any surviving mutation in the code it
+changes. Kill a survivor with a spec, or rewrite code whose mutation
+makes no difference. mutant runs only the specs of the most specific
+matching `describe`: specs under `describe "#get_pots"` in `Pots`'
+spec file are the only ones it runs against `Pots#get_pots`, so they
+must cover it fully. Specs for shared private code, such as form
+requests and URL building, sit in groups described by a plain string
+(`describe "form requests"`), which mutant runs against every method.
+Use `# mutant:disable - <reason>` above a method only for a truly
+equivalent mutation. The test helpers are not mutated.
+
+Build every request URL with `api_url("/pots/%s/deposit", pot_id,
+query: { ... })`, which escapes each path segment and form-encodes the
+query; never interpolate a caller's value into a URL.
 
 ## Environment Variables
 
