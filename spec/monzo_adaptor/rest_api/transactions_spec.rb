@@ -47,6 +47,77 @@ RSpec.describe MonzoAdaptor::RestApi::Transactions do
     end
   end
 
+  describe "#each_transaction" do
+    let(:account_id) { "acc_00009237aqC8c5umZmrRdh" }
+
+    def transactions(*ids)
+      ids.map { |id| { "id" => id } }
+    end
+
+    it "yields every transaction across pages, in order" do
+      stub_each_transaction(account_id, page_size: 2,
+                                        pages: [transactions("tx_1", "tx_2"), transactions("tx_3", "tx_4"),
+                                                transactions("tx_5")])
+
+      ids = api_client.each_transaction(account_id, page_size: 2).map { |transaction| transaction["id"] }
+
+      expect(ids).to eq(%w[tx_1 tx_2 tx_3 tx_4 tx_5])
+    end
+
+    it "asks for each page after the last transaction of the one before" do
+      stub_each_transaction(account_id, page_size: 2, pages: [transactions("tx_1", "tx_2"), transactions("tx_3")])
+
+      api_client.each_transaction(account_id, page_size: 2).to_a
+
+      expect(WebMock).to have_requested(:get, "#{endpoint}/transactions")
+        .with(query: { "account_id" => account_id, "since" => "tx_2", "limit" => "2" })
+    end
+
+    it "stops after a page shorter than the page size" do
+      stub_each_transaction(account_id, page_size: 2, pages: [transactions("tx_1", "tx_2"), transactions("tx_3")])
+
+      api_client.each_transaction(account_id, page_size: 2).to_a
+
+      expect(WebMock).to have_requested(:get, /transactions/).twice
+    end
+
+    it "checks for more after a full page, and stops at an empty one" do
+      stub_each_transaction(account_id, page_size: 2, pages: [transactions("tx_1", "tx_2")])
+
+      expect(api_client.each_transaction(account_id, page_size: 2).count).to eq(2)
+      expect(WebMock).to have_requested(:get, "#{endpoint}/transactions")
+        .with(query: { "account_id" => account_id, "since" => "tx_2", "limit" => "2" })
+    end
+
+    it "starts from since and keeps before on every page" do
+      stub_each_transaction(account_id, page_size: 1, since: "2020-01-01T00:00:00Z", before: "2020-02-01T00:00:00Z",
+                                        pages: [transactions("tx_1"), transactions])
+
+      api_client.each_transaction(account_id, since: "2020-01-01T00:00:00Z", before: "2020-02-01T00:00:00Z",
+                                              page_size: 1).to_a
+
+      expect(WebMock).to have_requested(:get, "#{endpoint}/transactions")
+        .with(query: { "account_id" => account_id, "since" => "tx_1", "before" => "2020-02-01T00:00:00Z",
+                       "limit" => "1" })
+    end
+
+    it "asks for Monzo's largest page, 100, by default" do
+      stub_each_transaction(account_id, pages: [transactions("tx_1")])
+
+      api_client.each_transaction(account_id).to_a
+
+      expect(WebMock).to have_requested(:get, "#{endpoint}/transactions")
+        .with(query: { "account_id" => account_id, "limit" => "100" })
+    end
+
+    it "returns an Enumerator that fetches pages only as they are needed" do
+      stub_each_transaction(account_id, page_size: 2, pages: [transactions("tx_1", "tx_2"), transactions("tx_3")])
+
+      expect(api_client.each_transaction(account_id, page_size: 2).first(2).map { |t| t["id"] }).to eq(%w[tx_1 tx_2])
+      expect(WebMock).to have_requested(:get, /transactions/).once
+    end
+  end
+
   describe "#annotate_transaction" do
     it "sets metadata keys on a transaction, form-encoding the request" do
       stub_annotate_transaction(transaction_id)
