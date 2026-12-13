@@ -2,12 +2,14 @@
 
 require "net/http"
 require "uri"
+require "monzo_adaptor/test_helpers/rest_api/support/support"
 
 BASE_MONZO_DOCS_URL = "https://raw.githubusercontent.com/monzo/docs/master/source/includes"
-MONZO_DOCS_FIXTURES_DIR = File.join("spec", "fixtures", "monzo_docs")
+MONZO_DOCS_FIXTURES_DIR = MonzoAdaptor::TestHelpers::RestApi::Support::FIXTURES_PATH
 
 # Checks that the vendored copies of monzo/docs' source/includes/*.md files
-# under spec/fixtures/monzo_docs haven't drifted from the live source. This
+# under lib/monzo_adaptor/test_helpers/monzo_docs haven't drifted from the
+# live source. This
 # is the closest thing this gem has to a "sandbox" check, since Monzo
 # publishes no sandbox environment (see CLAUDE.md). It hits the network, so
 # it's excluded by default and never run in CI — run it manually with:
