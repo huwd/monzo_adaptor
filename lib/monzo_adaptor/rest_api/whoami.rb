@@ -8,7 +8,7 @@ module MonzoAdaptor
       #
       # @return [Hash] authentication status, client_id and user_id
       def whoami
-        get_json("#{endpoint}/ping/whoami")
+        get_json(api_url("/ping/whoami"))
       end
     end
   end

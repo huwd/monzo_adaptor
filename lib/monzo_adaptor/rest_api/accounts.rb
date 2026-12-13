@@ -12,8 +12,7 @@ module MonzoAdaptor
       #
       # @return [Hash] the list of accounts
       def get_accounts(account_type: nil)
-        query = account_type ? "?account_type=#{CGI.escape(account_type)}" : ""
-        get_json("#{endpoint}/accounts#{query}")
+        get_json(api_url("/accounts", query: { account_type: account_type }))
       end
     end
   end
