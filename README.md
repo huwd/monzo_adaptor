@@ -166,6 +166,29 @@ bundle install
 bundle exec rake   # runs rspec + rubocop
 ```
 
+## Releasing
+
+A release is a pull request that changes `MonzoAdaptor::VERSION`, refreshes
+`Gemfile.lock` and moves the `## [Unreleased]` entries in `CHANGELOG.md`
+under a new `## [X.Y.Z] - YYYY-MM-DD` heading. Merging it starts the release:
+
+1. CI runs every check on the merged commit on `main`. The release check
+   then confirms the version changed, that `CHANGELOG.md` has its section,
+   and that no `vX.Y.Z` tag exists on another commit.
+2. The release job waits for a maintainer to approve it in the `release`
+   environment.
+3. It builds the gem and attaches it to a draft GitHub Release, with the
+   version's changelog section as the notes.
+4. It pushes that gem to RubyGems with Trusted Publishing.
+5. It publishes the GitHub Release, which creates the `vX.Y.Z` tag on the
+   merged commit.
+
+A merge that does not change the version publishes nothing. If the job
+fails, rerun it: it reuses the draft's gem, skips a push RubyGems already
+has, and refuses to continue if RubyGems has a different file for the
+version. The [Release dry run](https://github.com/huwd/monzo_adaptor/actions/workflows/release.yml)
+workflow builds and checks the gem from any branch without publishing.
+
 ## License
 
 The gem is available as open source under the terms of the
