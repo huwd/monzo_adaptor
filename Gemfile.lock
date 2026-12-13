@@ -71,6 +71,7 @@ GEM
     racc (1.8.1)
     rainbow (3.1.1)
     rake (13.4.2)
+    rantly (3.0.0)
     rbs (4.3.0)
       logger
       prism (>= 1.6.0)
@@ -161,6 +162,7 @@ DEPENDENCIES
   monzo_adaptor!
   mutant-rspec (~> 0.17)
   rake (~> 13.4)
+  rantly (~> 3.0)
   redcarpet (~> 3.6)
   rspec (~> 3.0)
   rubocop (~> 1.89)
@@ -208,6 +210,7 @@ CHECKSUMS
   racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f
   rainbow (3.1.1) sha256=039491aa3a89f42efa1d6dec2fc4e62ede96eb6acd95e52f1ad581182b79bc6a
   rake (13.4.2) sha256=cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701
+  rantly (3.0.0) sha256=1db4a470eb4cfebdfa450746cb8ce9fa684139c907285df75cce47f5b7852973
   rbs (4.3.0) sha256=b8d2b93b10b13599251ffc47545773b10856ca42be83b1339c743e28ed4c9ee0
   rdoc (8.1.0) sha256=befc37880a5cfd36dcb176c748b5fd5ee39dd3536a75e81824e4972ce230f60a
   redcarpet (3.6.1) sha256=d444910e6aa55480c6bcdc0cdb057626e8a32c054c29e793fa642ba2f155f445

@@ -84,6 +84,20 @@ Build every request URL with `api_url("/pots/%s/deposit", pot_id,
 query: { ... })`, which escapes each path segment and form-encodes the
 query; never interpolate a caller's value into a URL.
 
+## Property-based tests
+
+```bash
+bundle exec rspec spec/properties                                           # Fixed seed, as CI runs them
+RANTLY_COUNT=1000 PROPERTY_SEED=$RANDOM bundle exec rspec spec/properties   # More, new cases
+```
+
+`spec/properties` generates inputs with Rantly for request URLs (IDs in
+path segments, query values), form bodies and `Metadatum.from_hash`.
+Each example seeds Ruby's random number generator from `PROPERTY_SEED`
+and its own description, so a failure is repeatable: rerun with the
+seed it prints. Give any bug a property finds its own example-based
+regression spec as well.
+
 ## Environment Variables
 
 - `CONTRACT` — Set to `1` to run the docs-drift contract check (network access, not run in CI).
