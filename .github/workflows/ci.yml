@@ -290,6 +290,11 @@ jobs:
 
       - name: Get RubyGems credentials (Trusted Publishing)
         uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with:
+          # The RubyGems.org account ID to own the gem, which a pending
+          # trusted publisher needs to create it on the first push. Empty
+          # once the gem exists.
+          owner: ${{ vars.RUBYGEMS_OWNER_ID }}
 
       - name: Push the gem to RubyGems
         run: .github/scripts/release.rb push
