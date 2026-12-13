@@ -88,12 +88,14 @@ module MonzoAdaptor
     rescue RestClient::Exceptions::Timeout => e
       raise ApiAdaptor::TimedOutException, e.message
     rescue RestClient::ExceptionWithResponse => e
-      details = begin
-        JSON.parse(e.http_body)
-      rescue JSON::ParserError, TypeError
-        nil
-      end
-      raise self.class.translate_error(build_specific_http_error(e, url, details))
+      raise self.class.translate_error(build_specific_http_error(e, url, error_details(e)))
+    end
+
+    # Monzo's JSON error body, or nil when the body is empty or not JSON.
+    def error_details(error)
+      JSON.parse(error.http_body)
+    rescue JSON::ParserError, TypeError
+      nil
     end
 
     # The headers ApiAdaptor::JSONClient sends, less Content-Type, which
