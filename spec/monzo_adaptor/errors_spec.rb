@@ -10,7 +10,8 @@ RSpec.describe MonzoAdaptor::MonzoErrorDetails do
 
     describe "#monzo_code and #monzo_message" do
       it "exposes the parsed body's code and message" do
-        error = described_class.new(403, "boom", { "code" => "forbidden.verification_required", "message" => "boom" }, "{}")
+        error = described_class.new(403, "boom", { "code" => "forbidden.verification_required", "message" => "boom" },
+                                    "{}")
 
         expect(error.monzo_code).to eq("forbidden.verification_required")
         expect(error.monzo_message).to eq("boom")
