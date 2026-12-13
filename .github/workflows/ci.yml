@@ -1,10 +1,11 @@
-name: Quality checks
+# Every check that must pass before a release, in one workflow, so a
+# release job can wait for them all.
+name: CI
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -159,3 +160,55 @@ jobs:
           gem install debride --version 1.15.2 --no-document
           debride --whitelist .debride-allowlist lib | tee debride.txt
           { echo "### debride"; echo; echo '```text'; cat debride.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  bundler-audit:
+    name: bundler-audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1.349.0
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+
+      # --update fetches the latest advisory database before checking.
+      - name: Check Gemfile.lock for known advisories
+        run: bundle exec bundle-audit check --update
+
+  # actions.lock matches the workflows, and every locked commit is still
+  # reachable from its tag upstream. Adapted from github/gh-actions-lock's
+  # verify-lockfile.yml.
+  lockfile:
+    name: Verify lockfile
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh extension install github/gh-actions-lock --pin v0.5.1
+      - run: gh actions-lock --verify
+
+  # SHA pins the lockfile does not cover, such as reusable workflow calls,
+  # match the release tag in their trailing comment.
+  pins:
+    name: Verify SHA pins
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: .github/scripts/verify-pins.sh

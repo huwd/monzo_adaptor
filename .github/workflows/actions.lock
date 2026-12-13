@@ -6,6 +6,10 @@ workflows:
     '.github/workflows/bundler-audit.yml':
         - 'actions/checkout@v7.0.1'
         - 'ruby/setup-ruby@v1.349.0'
+    '.github/workflows/ci.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/upload-artifact@v7.0.2'
+        - 'ruby/setup-ruby@v1.349.0'
     '.github/workflows/codeql.yml':
         - 'actions/checkout@v7.0.1'
         - 'github/codeql-action@v4.39.6'
@@ -14,12 +18,9 @@ workflows:
         - 'actions/deploy-pages@v5.0.1'
         - 'actions/upload-pages-artifact@v5.0.0'
         - 'ruby/setup-ruby@v1.349.0'
-    '.github/workflows/quality-checks.yml':
+    '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/upload-artifact@v7.0.2'
         - 'ruby/setup-ruby@v1.349.0'
-    '.github/workflows/verify-pins.yml':
-        - 'actions/checkout@v7.0.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
