@@ -128,6 +128,19 @@ Follows [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): 
 - **Body** — separated from subject by a blank line, wrapped at 72 characters, explains *why* not just *what*
 - **Atomic commits** — each commit is a self-contained logical unit; avoid needing "and" in the subject line
 
+## Changelog and releases
+
+Record each change a user of the gem would notice under `## [Unreleased]` in `CHANGELOG.md`, in the same pull request as the change, using the Keep a Changelog categories (`Added`, `Changed`, `Fixed`, `Removed`, `Security`). Leave out internal changes such as tests and CI.
+
+A release is its own pull request that only bumps `MonzoAdaptor::VERSION` and moves the `[Unreleased]` entries under a new `## [X.Y.Z] - YYYY-MM-DD` heading. Once it merges and CI on `main` passes:
+
+```bash
+bin/release --dry-run   # Show the tag and the origin/main commit it would go on
+bin/release             # Tag origin/main and push the tag
+```
+
+`bin/release` reads the version from the newest `CHANGELOG.md` heading on `origin/main`, checks that it matches `MonzoAdaptor::VERSION`, and pushes a `vX.Y.Z` tag. The tag starts `.github/workflows/release.yml`, which checks the version again, runs the specs and RuboCop, builds the gem and publishes it to RubyGems with trusted publishing.
+
 ## Development Workflow (TDD)
 
 When adding a new resource or method, follow red-green-refactor, committing between each step:
