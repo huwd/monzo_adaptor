@@ -1,0 +1,36 @@
+# Methods debride reports as never called, because only callers of the
+# gem call them. One name per line; /regexp/ lines match by pattern.
+# A line starting with # never matches a method, so serves as a comment.
+#
+# Public API, documented with YARD:
+VERSION
+monzo_code
+monzo_message
+# OAuth:
+authorize_url
+exchange_code
+logout
+refresh
+# Resources, which users build from parsed responses:
+Account
+Merchant
+Metadatum
+Pot
+ReceiptMerchant
+Transaction
+from_hash
+# REST API endpoint methods without an HTTP verb prefix:
+create_feed_item
+create_receipt
+annotate_transaction
+deposit_into_pot
+withdraw_from_pot
+register_attachment
+deregister_attachment
+upload_attachment
+register_webhook
+whoami
+# REST API endpoint methods named after their HTTP method:
+/\A(get|delete)_/
+# Test helpers, for users' own specs:
+/\Astub_/
