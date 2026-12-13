@@ -146,17 +146,14 @@ module Release
     private
 
     def version
-      @version ||= Release.parse_version(File.read(VERSION_FILE)) or
-        raise Error, "No VERSION in #{VERSION_FILE}"
+      @version ||= Release.parse_version(File.read(VERSION_FILE)) or raise Error, "No VERSION in #{VERSION_FILE}"
     end
 
     def tag = "v#{version}"
 
     def gem_path = "pkg/#{GEM}-#{version}.gem"
 
-    def commit
-      @commit ||= @shell.run("git", "rev-parse", "HEAD").strip
-    end
+    def commit = @commit ||= @shell.run("git", "rev-parse", "HEAD").strip
 
     # The commit before this push, or HEAD's parent for a new branch.
     def base_commit
@@ -177,10 +174,8 @@ module Release
     end
 
     def tag_free!(target)
-      tagged = tag_commit
-      return if tagged.nil? || tagged == target
-
-      raise Error, "#{tag} already exists on #{tagged}, not this commit #{target}"
+      tagged = tag_commit or return
+      raise Error, "#{tag} already exists on #{tagged}, not this commit #{target}" unless tagged == target
     end
 
     # Why this push releases the version, or nil if it does not. Either
@@ -197,8 +192,7 @@ module Release
     end
 
     def github_release
-      json = @shell.try("gh", "release", "view", tag, "--json", "isDraft,assets,targetCommitish")
-      json && JSON.parse(json)
+      @shell.try("gh", "release", "view", tag, "--json", "isDraft,assets,targetCommitish")&.then { JSON.parse(_1) }
     end
 
     def create_draft
