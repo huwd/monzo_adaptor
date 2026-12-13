@@ -31,6 +31,8 @@ bundle exec rspec
 bundle exec rspec spec/monzo_adaptor/rest_api/accounts_spec.rb
 
 # Lint
+# .rubocop_todo.yml lists files with existing offences, to shrink rather
+# than grow
 bundle exec rubocop
 
 # Refresh vendored Monzo docs fixtures from github.com/monzo/docs (manual only)
