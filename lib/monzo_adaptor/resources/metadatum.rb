@@ -42,9 +42,21 @@ module MonzoAdaptor
       :mastercard_acquirer_completed, :payout_month,
       :international_payment, :international_payment_provider,
       :international_payment_reference, :transferwise_transfer_id,
-      :fps_fpid, :mastercard_card_id, :cheque, :cheque_id
+      :fps_fpid, :mastercard_card_id, :cheque, :cheque_id, :extra
     ) do
       extend MonzoAdaptor::Resources::FromHash
+
+      # Builds a Metadatum from a transaction's metadata Hash. Unlike the
+      # other resources, it keeps the keys it doesn't model: custom keys
+      # set with MonzoAdaptor::RestApi::Transactions#annotate_transaction,
+      # and any Monzo adds later, go in #extra with String keys.
+      #
+      # @param hash [Hash] metadata with String or Symbol keys
+      # @return [Metadatum]
+      def self.from_hash(hash)
+        modelled = members.map(&:to_s) - ["extra"]
+        super.with(extra: hash.transform_keys(&:to_s).except(*modelled))
+      end
     end
   end
 end

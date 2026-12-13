@@ -112,6 +112,8 @@ account.description
 `.from_hash` accepts String or Symbol keys, defaults any field missing from
 the hash to `nil`, and silently ignores keys it doesn't model — so it's safe
 to point at a real, fuller API response rather than a purpose-built one.
+`Metadatum` is the exception: metadata is a free-form store, so it keeps
+unmodelled keys, such as your own `annotate_transaction` keys, in `#extra`.
 
 Available: `Account`, `Balance`, `Pot`, `Transaction`, `Merchant`,
 `ReceiptMerchant`, `Metadatum`. Note `Merchant` (the merchant on a
