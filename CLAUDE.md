@@ -136,6 +136,10 @@ Follows [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): 
 - **Body** — separated from subject by a blank line, wrapped at 72 characters, explains *why* not just *what*
 - **Atomic commits** — each commit is a self-contained logical unit; avoid needing "and" in the subject line
 
+## Changelog
+
+Record each change a user of the gem would notice under `## [Unreleased]` in `CHANGELOG.md`, in the same pull request as the change. Use the Keep a Changelog categories (`Added`, `Changed`, `Fixed`, `Removed`, `Security`), and describe the effect for someone upgrading rather than the implementation. Leave out internal changes such as tests and CI.
+
 ## Development Workflow (TDD)
 
 When adding a new resource or method, follow red-green-refactor, committing between each step:
