@@ -16,7 +16,7 @@ module MonzoAdaptor
     # responses.
     module FromHash
       def from_hash(hash)
-        new(**members.to_h { |member| [member, hash.key?(member) ? hash[member] : hash[member.to_s]] })
+        new(**members.to_h { |member| [member, hash.fetch(member) { hash[member.to_s] }] })
       end
     end
   end
