@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-13
+
 ### Added
 
 - `MonzoAdaptor::RestApi`, a client for all nine of Monzo's documented resources: `ping/whoami`, accounts, balance, pots, transactions, feed items, attachments, receipts and webhooks. Methods return the parsed JSON as plain hashes and arrays.
