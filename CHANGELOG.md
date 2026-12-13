@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `MonzoAdaptor::InsufficientPermissionsError` for HTTP 403 responses, which usually mean the user has not yet approved access in the Monzo app, and `MonzoAdaptor::RateLimitError` for HTTP 429. Both expose `#monzo_code` and `#monzo_message` from the response body.
 - `MonzoAdaptor::OAuth`, for the OAuth2 flow: building the authorise URL, exchanging a code, refreshing a token and logging out. It uses the same timeout and `User-Agent` as the REST client, and accepts a `timeout:` option.
 - Optional typed wrappers under `MonzoAdaptor::Resources`, built with `.from_hash` from the hashes the client returns: `Account`, `Balance`, `Pot`, `Transaction`, `Merchant`, `ReceiptMerchant` and `Metadatum`. `Metadatum#extra` keeps metadata keys the gem does not model.
+- `MonzoAdaptor::Webhook.parse`, which reads the body of a webhook Monzo sends and returns its `type` and `data`, raising `MonzoAdaptor::Webhook::InvalidPayload` for anything else. `transaction_created_webhook_body` gives Monzo's documented example for tests.
 - WebMock stubs for applications' own tests, in `MonzoAdaptor::TestHelpers::RestApi` and `MonzoAdaptor::TestHelpers::OAuth`, defaulting to the examples in Monzo's API documentation.
 - API documentation at <https://huwd.github.io/monzo_adaptor/>.
 - Requires Ruby 3.3 or later.

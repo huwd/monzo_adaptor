@@ -36,7 +36,17 @@ RSpec.describe MonzoAdaptor::Webhook do
         .to raise_error(described_class::InvalidPayload, /no string type/)
     end
 
-    it "raises InvalidPayload without object data" do
+    it "raises InvalidPayload when the type is not a string" do
+      expect { described_class.parse({ type: 1, data: {} }.to_json) }
+        .to raise_error(described_class::InvalidPayload, /no string type/)
+    end
+
+    it "raises InvalidPayload without data" do
+      expect { described_class.parse({ type: "transaction.created" }.to_json) }
+        .to raise_error(described_class::InvalidPayload, /object data/)
+    end
+
+    it "raises InvalidPayload when the data is not an object" do
       expect { described_class.parse({ type: "transaction.created", data: "tx_1" }.to_json) }
         .to raise_error(described_class::InvalidPayload, /object data/)
     end

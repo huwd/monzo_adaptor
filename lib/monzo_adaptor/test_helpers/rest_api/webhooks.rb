@@ -9,6 +9,20 @@ module MonzoAdaptor
       module Webhooks
         include MonzoAdaptor::TestHelpers::RestApi::Support
 
+        # A transaction.created webhook body, as Monzo would POST it
+        #
+        # Use it to test the endpoint your application registers with
+        # Monzo. It is a String, like the request body your endpoint reads.
+        #
+        # @param data [Hash, nil] the transaction; defaults to the example in
+        #   Monzo's docs
+        #
+        # @return [String] the JSON body
+        def transaction_created_webhook_body(data: nil)
+          example = load_doc_example("_webhooks.md", "Transaction created")
+          (data ? example.merge("data" => data) : example).to_json
+        end
+
         ###############
         # POST /webhooks
         ###############
