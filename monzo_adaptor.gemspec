@@ -19,12 +19,12 @@ Gem::Specification.new do |spec|
   spec.metadata["documentation_uri"] = "https://huwd.github.io/monzo_adaptor/"
   spec.metadata["changelog_uri"] = "https://github.com/huwd/monzo_adaptor/blob/main/CHANGELOG.md"
 
-  # Specify which files should be added to the gem when it is released.
-  # The `git ls-files -z` loads the files in the RubyGem that have been added into git.
+  # Ship the library, including the vendored Monzo docs the test helpers
+  # load, plus the README, changelog and licence. Listing what to include,
+  # rather than what to leave out, keeps new development files out of the
+  # gem. spec/packaging_spec.rb checks the result.
   spec.files = Dir.chdir(__dir__) do
-    `git ls-files -z`.split("\x0").reject do |f|
-      (File.expand_path(f) == __FILE__) || f.start_with?(*%w[bin/ test/ spec/ features/ .git .circleci appveyor])
-    end
+    `git ls-files -z -- lib README.md CHANGELOG.md LICENSE.txt`.split("\x0")
   end
   spec.bindir = "exe"
   spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
