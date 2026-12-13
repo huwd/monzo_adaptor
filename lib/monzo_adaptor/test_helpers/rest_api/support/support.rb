@@ -7,13 +7,15 @@ module MonzoAdaptor
     module RestApi
       # Helpers for loading example fixtures vendored from github.com/monzo/docs
       module Support
-        # Directory containing vendored copies of monzo/docs' source/includes/*.md
-        FIXTURES_PATH = File.join("spec", "fixtures", "monzo_docs")
+        # Directory containing vendored copies of monzo/docs' source/includes/*.md.
+        # It ships with the gem, so it is found from this file, not the
+        # caller's working directory.
+        FIXTURES_PATH = File.expand_path("../../monzo_docs", __dir__)
 
         # Load the JSON example for a documented endpoint from a vendored
         # Monzo docs markdown file.
         #
-        # @param file [String] filename under spec/fixtures/monzo_docs, e.g. "_balance.md"
+        # @param file [String] filename under {FIXTURES_PATH}, e.g. "_balance.md"
         # @param heading [String] the exact heading text the example sits under, e.g. "Read balance"
         #
         # @return [Hash, Array] the parsed JSON example
@@ -27,7 +29,7 @@ module MonzoAdaptor
         # Extract the shell and JSON fenced code blocks from under a heading
         # in a vendored Monzo docs markdown file.
         #
-        # @param file [String] filename under spec/fixtures/monzo_docs
+        # @param file [String] filename under {FIXTURES_PATH}
         # @param heading [String] the exact heading text
         #
         # @return [Hash{Symbol => String, nil}] :shell and :json fenced block contents

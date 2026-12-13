@@ -66,7 +66,7 @@ The `Docs` workflow builds the YARD documentation on every pull request and publ
 - **`lib/monzo_adaptor/resources/`** — Optional, opt-in typed wrappers (`Data.define`-based value objects) around the Hashes `RestApi` returns, for consumers who want them. `RestApi` never returns these itself.
 - **`lib/monzo_adaptor/test_helpers/`** — Mirrors `rest_api/` structure, providing `stub_*` methods for WebMock-based testing, defaulting to examples loaded from vendored docs fixtures.
 - **`spec/monzo_adaptor/rest_api/`** — Unit tests using WebMock stubs.
-- **`spec/fixtures/monzo_docs/`** — Vendored copies of the `monzo/docs` markdown files this gem depends on.
+- **`lib/monzo_adaptor/test_helpers/monzo_docs/`** — Vendored copies of the `monzo/docs` markdown files this gem depends on. They live under `lib/` because the test helpers load their default examples from them, so they must ship with the gem.
 - **`spec/contract/`** — Tagged `contract: true`, excluded by default; fetches the live `monzo/docs` source and fails if it has drifted from the vendored copies.
 
 ## Testing Conventions

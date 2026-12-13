@@ -139,7 +139,8 @@ feature has been requested but never built. So:
 - Unit tests (`bundle exec rspec`) run entirely offline, against fixtures
   vendored from Monzo's own docs source
   ([`monzo/docs`](https://github.com/monzo/docs)), under
-  `spec/fixtures/monzo_docs/`.
+  `lib/monzo_adaptor/test_helpers/monzo_docs/`, which ships with the gem so
+  the test helpers can use it.
 - There are no tests that hit a real Monzo account.
 - A separate check, tagged `contract: true` and excluded by default, fetches
   the live `monzo/docs` source and fails if it's drifted from the vendored
