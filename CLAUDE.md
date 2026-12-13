@@ -48,7 +48,15 @@ bin/refresh-monzo-docs
 # Contract check: diff vendored fixtures against the live docs source
 # (network access, excluded from the default suite and from CI)
 CONTRACT=1 bundle exec rspec spec/contract
+
+# Generate YARD documentation to doc/, failing on warnings as CI does
+bundle exec yard doc --fail-on-warning
+
+# List undocumented objects; keep this at 100%
+bundle exec yard stats --list-undoc
 ```
+
+The `Docs` workflow builds the YARD documentation on every pull request and publishes it to GitHub Pages from `main`.
 
 ## Architecture
 

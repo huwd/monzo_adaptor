@@ -16,6 +16,7 @@ Gem::Specification.new do |spec|
 
   spec.metadata["homepage_uri"] = spec.homepage
   spec.metadata["source_code_uri"] = "https://github.com/huwd/monzo_adaptor"
+  spec.metadata["documentation_uri"] = "https://huwd.github.io/monzo_adaptor/"
   spec.metadata["changelog_uri"] = "https://github.com/huwd/monzo_adaptor/blob/main/CHANGELOG.md"
 
   # Specify which files should be added to the gem when it is released.
