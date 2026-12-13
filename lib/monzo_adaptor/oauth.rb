@@ -130,7 +130,7 @@ module MonzoAdaptor
         timeout: timeout, open_timeout: timeout
       )
     rescue RestClient::Exceptions::Timeout => e
-      raise ApiAdaptor::TimedOutException, e.message
+      raise ApiAdaptor::TimedOutException, e
     rescue RestClient::ExceptionWithResponse => e
       raise AuthenticationError.new(e.response.code, e.response.body)
     end
