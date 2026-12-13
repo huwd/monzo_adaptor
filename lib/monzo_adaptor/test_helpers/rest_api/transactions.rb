@@ -33,6 +33,32 @@ module MonzoAdaptor
         # GET /transactions
         ###############################
 
+        # Stub the pages that RestApi#each_transaction requests
+        #
+        # Each page is stubbed for the request each_transaction makes for it:
+        # the first from since, and each later one from the last transaction
+        # of the page before. If the last page is full, an empty page follows
+        # it, as each_transaction asks for one more.
+        #
+        # @param account_id [String] the account ID
+        # @param pages [Array<Array<Hash>>] the transactions on each page
+        # @param page_size [Integer] the page_size passed to each_transaction
+        # @param since [String, nil] the since passed to each_transaction
+        # @param before [String, nil] the before passed to each_transaction
+        #
+        # @return [Array<WebMock::RequestStub>] one stub per page
+        def stub_each_transaction(account_id, pages:, page_size: 100, since: nil, before: nil)
+          pages += [[]] if pages.empty? || pages.last.size == page_size
+          cursor = since
+          pages.map do |page|
+            query = { account_id: account_id, since: cursor, before: before, limit: page_size }.compact
+            stub = stub_rest_api_request(:get, "/transactions", with: { query: query.transform_values(&:to_s) },
+                                                                response_body: { "transactions" => page })
+            cursor = page.last&.fetch("id")
+            stub
+          end
+        end
+
         # Stub a successful transactions list
         #
         # @param account_id [String] the account ID

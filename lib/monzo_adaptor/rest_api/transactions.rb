@@ -33,6 +33,42 @@ module MonzoAdaptor
                          query: { account_id: account_id, since: since, before: before, limit: limit }))
       end
 
+      # Monzo's largest page of transactions
+      MAX_PAGE_SIZE = 100
+
+      # Yield every transaction on an account, fetching page after page
+      #
+      # Each page after the first starts after the last transaction of the
+      # one before, using Monzo's cursor pagination (since=<transaction id>),
+      # until a page comes back shorter than page_size.
+      #
+      # Five minutes after a user authenticates, Monzo only returns the last
+      # 90 days of transactions. Fetch the full history straight after
+      # authenticating if you need it.
+      #
+      # @param [String] account_id The account to retrieve transactions from
+      # @param [String, nil] since RFC3339 timestamp or transaction id to start after
+      # @param [String, nil] before RFC3339 timestamp to stop before
+      # @param [Integer] page_size Transactions to fetch per request, at most 100
+      #
+      # @yieldparam [Hash] transaction each transaction, oldest first
+      #
+      # @return [Enumerator<Hash>, nil] an Enumerator when no block is given;
+      #   it fetches each page only when it is needed
+      def each_transaction(account_id, since: nil, before: nil, page_size: MAX_PAGE_SIZE, &block)
+        return enum_for(__method__, account_id, since: since, before: before, page_size: page_size) unless block
+
+        cursor = since
+        loop do
+          page = get_transactions(account_id, since: cursor, before: before, limit: page_size)
+                 .to_hash.fetch("transactions")
+          page.each(&block)
+          break if page.size < page_size
+
+          cursor = page.last.fetch("id")
+        end
+      end
+
       # Store key-value annotations against a transaction's metadata
       #
       # Metadata is private to your application. Setting a key's value to
