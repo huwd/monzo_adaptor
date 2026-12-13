@@ -4,6 +4,11 @@ require "api_adaptor"
 
 require_relative "monzo_adaptor/version"
 
+# A Ruby client for the Monzo API.
+#
+# @see MonzoAdaptor::RestApi for the REST API
+# @see MonzoAdaptor::OAuth for the OAuth2 handshake
+# @see MonzoAdaptor::Resources for optional typed wrappers
 module MonzoAdaptor
   # Base error class for MonzoAdaptor exceptions
   class Error < StandardError; end

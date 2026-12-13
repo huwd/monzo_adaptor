@@ -15,6 +15,11 @@ module MonzoAdaptor
     # for wrapping real, possibly-partial or newer-than-this-gem API
     # responses.
     module FromHash
+      # Builds an instance from a Hash returned by the API
+      #
+      # @param [Hash] hash the attributes, with String or Symbol keys
+      #
+      # @return [Data] an instance with missing members set to nil
       def from_hash(hash)
         new(**members.to_h { |member| [member, hash.fetch(member) { hash[member.to_s] }] })
       end

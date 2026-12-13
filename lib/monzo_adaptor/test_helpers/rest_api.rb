@@ -4,6 +4,8 @@ require "json"
 require "webmock"
 
 module MonzoAdaptor
+  # WebMock stubs for applications that use this gem, so their tests can
+  # run without calling Monzo. Requires the webmock gem.
   module TestHelpers
     # WebMock stubs for the Monzo REST API
     #
