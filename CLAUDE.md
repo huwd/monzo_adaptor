@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 MonzoAdaptor is a Ruby gem that wraps the [Monzo API](https://docs.monzo.com/). It follows the same pattern as [`wikidata_adaptor`](https://github.com/huwd/wikidata_adaptor): `MonzoAdaptor::RestApi` extends `ApiAdaptor::Base`, and each API resource (Accounts, Balance, Pots, Transactions, etc.) is a separate module included into it. Corresponding test helper modules in `lib/monzo_adaptor/test_helpers/` provide WebMock stubs for consumers of the gem.
 
-It is a from-scratch rebuild that deliberately ports proven logic — the OAuth/SCA flow, resource field knowledge — from an earlier, dormant gem (`huwd/monzo_api`, 2023) rather than re-deriving it, while adopting `api_adaptor`'s HTTP/error-handling layer and `wikidata_adaptor`'s test conventions.
+It is a from-scratch rebuild that deliberately ports proven logic — the OAuth/SCA flow, resource field knowledge — from an earlier, dormant private gem (2023) rather than re-deriving it, while adopting `api_adaptor`'s HTTP/error-handling layer and `wikidata_adaptor`'s test conventions.
 
 ## No Monzo sandbox
 
