@@ -70,4 +70,60 @@ RSpec.describe MonzoAdaptor::OAuth do
       expect { oauth.logout("bad_access_token") }.to raise_error(MonzoAdaptor::OAuth::AuthenticationError)
     end
   end
+
+  describe "HTTP client settings" do
+    let(:default_timeout) { ApiAdaptor::JsonClient::DEFAULT_TIMEOUT_IN_SECONDS }
+
+    it "sends the same Accept and User-Agent headers as the API client on token requests" do
+      stub = stub_request(:post, described_class::TOKEN_URL)
+             .with(headers: ApiAdaptor::JsonClient.default_request_headers)
+             .to_return(status: 200, body: "{}")
+
+      oauth.refresh("refresh_token")
+
+      expect(stub).to have_been_requested
+    end
+
+    it "sends the same Accept and User-Agent headers as the API client on logout" do
+      stub = stub_request(:post, described_class::LOGOUT_URL)
+             .with(headers: ApiAdaptor::JsonClient.default_request_headers
+                              .merge("Authorization" => "Bearer access_token"))
+             .to_return(status: 200, body: "")
+
+      oauth.logout("access_token")
+
+      expect(stub).to have_been_requested
+    end
+
+    it "uses the API client's default timeout" do
+      stub_refresh
+      allow(RestClient::Request).to receive(:execute).and_call_original
+
+      oauth.refresh("refresh_token")
+
+      expect(RestClient::Request).to have_received(:execute)
+        .with(hash_including(timeout: default_timeout, open_timeout: default_timeout))
+    end
+
+    it "uses a timeout given to the constructor" do
+      stub_logout("access_token")
+      allow(RestClient::Request).to receive(:execute).and_call_original
+
+      described_class.new(client_id:, client_secret:, redirect_uri:, timeout: 10).logout("access_token")
+
+      expect(RestClient::Request).to have_received(:execute).with(hash_including(timeout: 10, open_timeout: 10))
+    end
+
+    it "raises ApiAdaptor::TimedOutException when a token request times out" do
+      stub_request(:post, described_class::TOKEN_URL).to_timeout
+
+      expect { oauth.exchange_code("auth_code") }.to raise_error(ApiAdaptor::TimedOutException)
+    end
+
+    it "raises ApiAdaptor::TimedOutException when logout times out" do
+      stub_request(:post, described_class::LOGOUT_URL).to_timeout
+
+      expect { oauth.logout("access_token") }.to raise_error(ApiAdaptor::TimedOutException)
+    end
+  end
 end
