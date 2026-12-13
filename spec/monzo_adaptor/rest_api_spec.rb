@@ -6,6 +6,54 @@ RSpec.describe MonzoAdaptor::RestApi do
   let(:endpoint) { "https://api.test.monzo.com" }
   let(:api_client) { described_class.new(endpoint) }
 
+  describe "request URLs" do
+    before { stub_request(:any, %r{\Ahttps://api\.test\.monzo\.com/}).to_return(body: "{}") }
+
+    it "escapes an ID in the path, so it cannot reach another resource" do
+      api_client.delete_webhook("../accounts/acc 1")
+
+      expect(a_request(:delete, "#{endpoint}/webhooks/..%2Faccounts%2Facc%201")).to have_been_made
+    end
+
+    [".", "..", ""].each do |id|
+      it "refuses an ID of #{id.inspect}, which would change the path" do
+        expect { api_client.delete_webhook(id) }
+          .to raise_error(ArgumentError, "#{id.inspect} is not a valid path segment")
+        expect(a_request(:any, %r{\Ahttps://api\.test\.monzo\.com/})).not_to have_been_made
+      end
+    end
+
+    it "refuses \"..\" given as a Symbol, as it would as a String" do
+      expect { api_client.delete_webhook(:"..") }.to raise_error(ArgumentError, '".." is not a valid path segment')
+    end
+
+    it "accepts an ID that is not a String" do
+      api_client.delete_webhook(42)
+
+      expect(a_request(:delete, "#{endpoint}/webhooks/42")).to have_been_made
+    end
+
+    it "form-encodes query values and leaves out nil ones" do
+      api_client.get_transactions("acc 1&x", since: nil, limit: 5)
+
+      expect(a_request(:get, "#{endpoint}/transactions?account_id=acc+1%26x&limit=5")).to have_been_made
+    end
+
+    it "repeats a key for each value of an Array" do
+      api_client.get_transaction("tx_1", expand: %w[merchant other])
+
+      expect(a_request(:get, "#{endpoint}/transactions/tx_1?expand%5B%5D=merchant&expand%5B%5D=other"))
+        .to have_been_made
+    end
+
+    # WebMock normalises away an empty "?", so this checks the URL itself,
+    # which is also what api_adaptor logs.
+    it "adds no query string when there are no values" do
+      expect(api_client.send(:api_url, "/transactions/%s", "tx_1", query: { "expand[]" => [], limit: nil }))
+        .to eq("#{endpoint}/transactions/tx_1")
+    end
+  end
+
   describe "error translation" do
     it "raises MonzoAdaptor::InsufficientPermissionsError on a 403 response" do
       stub_request(:get, "#{endpoint}/whoami")

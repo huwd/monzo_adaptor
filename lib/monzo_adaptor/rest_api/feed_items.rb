@@ -20,7 +20,7 @@ module MonzoAdaptor
       def create_feed_item(account_id:, params:, type: "basic", url: nil)
         form_params = { account_id: account_id, type: type, params: params }
         form_params[:url] = url if url
-        post_form("#{endpoint}/feed", form_params)
+        post_form(api_url("/feed"), form_params)
       end
     end
   end

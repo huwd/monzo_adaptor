@@ -16,7 +16,7 @@ module MonzoAdaptor
       #
       # @return [ApiAdaptor::Response] the registered webhook
       def register_webhook(account_id:, url:)
-        post_form("#{endpoint}/webhooks", account_id: account_id, url: url)
+        post_form(api_url("/webhooks"), account_id: account_id, url: url)
       end
 
       # List the webhooks registered on an account
@@ -25,7 +25,7 @@ module MonzoAdaptor
       #
       # @return [Hash] the list of webhooks
       def get_webhooks(account_id)
-        get_json("#{endpoint}/webhooks?account_id=#{CGI.escape(account_id)}")
+        get_json(api_url("/webhooks", query: { account_id: account_id }))
       end
 
       # Delete a webhook; Monzo will stop sending it notifications
@@ -34,7 +34,7 @@ module MonzoAdaptor
       #
       # @return [ApiAdaptor::Response] an empty response on success
       def delete_webhook(webhook_id)
-        delete_json("#{endpoint}/webhooks/#{CGI.escape(webhook_id)}")
+        delete_json(api_url("/webhooks/%s", webhook_id))
       end
     end
   end

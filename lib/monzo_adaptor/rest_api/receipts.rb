@@ -19,7 +19,7 @@ module MonzoAdaptor
       #
       # @return [Hash] the created receipt_id
       def create_receipt(receipt)
-        put_json("#{endpoint}/transaction-receipts", receipt)
+        put_json(api_url("/transaction-receipts"), receipt)
       end
 
       # Retrieve a receipt you created, by its external_id
@@ -28,7 +28,7 @@ module MonzoAdaptor
       #
       # @return [Hash] the receipt
       def get_receipt(external_id)
-        get_json("#{endpoint}/transaction-receipts?external_id=#{CGI.escape(external_id)}")
+        get_json(api_url("/transaction-receipts", query: { external_id: external_id }))
       end
 
       # Delete a receipt, by its external_id
@@ -37,7 +37,7 @@ module MonzoAdaptor
       #
       # @return [ApiAdaptor::Response] an empty response on success
       def delete_receipt(external_id)
-        delete_json("#{endpoint}/transaction-receipts?external_id=#{CGI.escape(external_id)}")
+        delete_json(api_url("/transaction-receipts", query: { external_id: external_id }))
       end
     end
   end

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "erb"
 require "json"
 require "rest-client"
 require_relative "errors"
@@ -58,6 +59,34 @@ module MonzoAdaptor
     end
 
     private
+
+    # The URL of an API path. Each segment is escaped as one path segment,
+    # so a caller's ID cannot add segments or a query; query values are
+    # form-encoded, and nil values left out.
+    #
+    # @param path [String] the path, with %s where each segment goes
+    # @param segments [Array<#to_s>] the path segments, in order
+    # @param query [Hash] query parameters; an Array value repeats its key
+    # @raise [ArgumentError] for a segment of "", "." or ".."
+    # @example
+    #   api_url("/pots/%s/deposit", "pot_123")
+    #   api_url("/transactions", query: { account_id: "acc_1", limit: nil })
+    def api_url(path, *segments, query: {})
+      url = "#{endpoint}#{format(path, *segments.map { |segment| path_segment(segment) })}"
+      encoded = URI.encode_www_form(query.compact)
+      encoded.empty? ? url : "#{url}?#{encoded}"
+    end
+
+    # Escapes value for use as one segment of a URL path. "." and ".."
+    # cannot be escaped away, so they are refused, as is an empty segment.
+    #
+    # @raise [ArgumentError] for "", "." or ".."
+    def path_segment(value)
+      segment = value.to_s
+      raise ArgumentError, "#{segment.inspect} is not a valid path segment" if ["", ".", ".."].include?(segment)
+
+      ERB::Util.url_encode(segment)
+    end
 
     # Monzo's write endpoints (pots deposit/withdraw, feed items,
     # attachments, ...) require application/x-www-form-urlencoded bodies,
