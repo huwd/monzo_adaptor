@@ -34,8 +34,11 @@ module MonzoAdaptor
       end
     end
 
+    # Where a user is sent to authorise this app
     AUTHORIZE_URL = "https://auth.monzo.com/"
+    # Where codes and refresh tokens are exchanged for access tokens
     TOKEN_URL = "https://api.monzo.com/oauth2/token"
+    # Where access tokens are invalidated
     LOGOUT_URL = "https://api.monzo.com/oauth2/logout"
 
     # @return [String] the client ID

@@ -8,7 +8,9 @@ module MonzoAdaptor
     module OAuth
       include MonzoAdaptor::TestHelpers::RestApi::Support
 
+      # The token endpoint these helpers stub
       TOKEN_URL = "https://api.monzo.com/oauth2/token"
+      # The logout endpoint these helpers stub
       LOGOUT_URL = "https://api.monzo.com/oauth2/logout"
 
       # Stub a successful authorization code exchange
