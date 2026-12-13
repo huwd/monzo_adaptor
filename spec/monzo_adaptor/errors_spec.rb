@@ -17,6 +17,13 @@ RSpec.describe MonzoAdaptor::MonzoErrorDetails do
         expect(error.monzo_message).to eq("boom")
       end
 
+      it "is nil when the body has no code or message" do
+        error = described_class.new(403, "boom", { "error" => "other" }, "{}")
+
+        expect(error.monzo_code).to be_nil
+        expect(error.monzo_message).to be_nil
+      end
+
       it "is nil-safe when there is no parsed body" do
         error = described_class.new(403, "boom", nil, nil)
 
