@@ -75,6 +75,18 @@ RSpec.describe MonzoAdaptor::RestApi do
         end
     end
 
+    it "keeps the status, message, details and body when it translates" do
+      body = { code: "too_many_requests", message: "slow down" }.to_json
+      stub_request(:get, "#{endpoint}/whoami").to_return(status: 429, body: body)
+
+      expect { api_client.get_json("#{endpoint}/whoami") }.to raise_error(MonzoAdaptor::RateLimitError) do |error|
+        expect(error.code).to eq(429)
+        expect(error.message).to eq("URL: #{endpoint}/whoami\nResponse body:\n#{body}")
+        expect(error.error_details).to eq("code" => "too_many_requests", "message" => "slow down")
+        expect(error.http_body).to eq(body)
+      end
+    end
+
     it "leaves other HTTP errors untranslated" do
       stub_request(:get, "#{endpoint}/whoami").to_return(status: 404, body: "{}")
 
@@ -95,7 +107,9 @@ RSpec.describe MonzoAdaptor::RestApi do
     end
   end
 
-  describe "#put_form and #post_form" do
+  # Described by name rather than "#put_form", so mutant runs these against
+  # every RestApi method, including the private form_request they share.
+  describe "form requests" do
     it "sends a form-encoded PUT and returns a Response-like object" do
       stub_request(:put, "#{endpoint}/pots/pot_123/deposit")
         .with(body: { "amount" => "100" }, headers: { "Content-Type" => "application/x-www-form-urlencoded" })
@@ -152,7 +166,27 @@ RSpec.describe MonzoAdaptor::RestApi do
       stub_request(:post, "#{endpoint}/feed").to_timeout
 
       expect { api_client.send(:post_form, "#{endpoint}/feed", type: "basic") }
-        .to raise_error(ApiAdaptor::TimedOutException)
+        .to raise_error(ApiAdaptor::TimedOutException, "Timed out connecting to server")
+    end
+
+    it "waits as long as the JSON requests by default" do
+      stub_request(:post, "#{endpoint}/feed").to_return(body: "{}")
+      allow(RestClient::Request).to receive(:execute).and_call_original
+
+      api_client.send(:post_form, "#{endpoint}/feed", type: "basic")
+
+      expect(RestClient::Request).to have_received(:execute)
+        .with(hash_including(timeout: ApiAdaptor::JsonClient::DEFAULT_TIMEOUT_IN_SECONDS,
+                             open_timeout: ApiAdaptor::JsonClient::DEFAULT_TIMEOUT_IN_SECONDS))
+    end
+
+    it "uses the client's timeout option" do
+      stub_request(:post, "#{endpoint}/feed").to_return(body: "{}")
+      allow(RestClient::Request).to receive(:execute).and_call_original
+
+      described_class.new(endpoint, timeout: 10).send(:post_form, "#{endpoint}/feed", type: "basic")
+
+      expect(RestClient::Request).to have_received(:execute).with(hash_including(timeout: 10, open_timeout: 10))
     end
 
     it "translates 403s from form requests the same way as JSON requests" do
@@ -161,6 +195,19 @@ RSpec.describe MonzoAdaptor::RestApi do
 
       expect { api_client.send(:put_form, "#{endpoint}/pots/pot_123/deposit", amount: 100) }
         .to raise_error(MonzoAdaptor::InsufficientPermissionsError)
+    end
+
+    it "carries the URL, status, body and Monzo's details on the error" do
+      body = { code: "forbidden.verification_required", message: "nope" }.to_json
+      stub_request(:put, "#{endpoint}/pots/pot_123/deposit").to_return(status: 403, body: body)
+
+      expect { api_client.send(:put_form, "#{endpoint}/pots/pot_123/deposit", amount: 100) }
+        .to raise_error(MonzoAdaptor::InsufficientPermissionsError) do |error|
+          expect(error.code).to eq(403)
+          expect(error.message).to eq("URL: #{endpoint}/pots/pot_123/deposit\nResponse body:\n#{body}")
+          expect(error.error_details).to eq("code" => "forbidden.verification_required", "message" => "nope")
+          expect(error.http_body).to eq(body)
+        end
     end
 
     it "raises the generic ApiAdaptor HTTP error for other statuses" do
@@ -174,7 +221,9 @@ RSpec.describe MonzoAdaptor::RestApi do
       stub_request(:put, "#{endpoint}/pots/pot_123/deposit").to_return(status: 500, body: "oops")
 
       expect { api_client.send(:put_form, "#{endpoint}/pots/pot_123/deposit", amount: 100) }
-        .to raise_error(ApiAdaptor::HTTPInternalServerError)
+        .to raise_error(ApiAdaptor::HTTPInternalServerError) do |error|
+          expect(error.error_details).to be_nil
+        end
     end
   end
 end
