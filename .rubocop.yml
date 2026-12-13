@@ -1,3 +1,11 @@
+inherit_from: .rubocop_todo.yml
+
+# Combine Exclude lists from .rubocop_todo.yml with the ones here, rather
+# than letting these replace them.
+inherit_mode:
+  merge:
+    - Exclude
+
 plugins:
   - rubocop-performance
   - rubocop-rake
@@ -19,26 +27,20 @@ Style/StringLiteralsInInterpolation:
   Enabled: true
   EnforcedStyle: double_quotes
 
-Layout/LineLength:
-  Enabled: false
 
-Metrics:
-  Enabled: false
 
-Style/Documentation:
-  Enabled: false
 
-Naming/AccessorMethodName:
-  Enabled: false
 
-RSpec/ExampleLength:
-  Enabled: false
 
-RSpec/MultipleExpectations:
-  Enabled: false
 
-RSpec/MultipleMemoizedHelpers:
-  Enabled: false
+
+# Metrics cops run with RuboCop's default limits. Code that broke them when
+# they were turned on is listed in .rubocop_todo.yml, to be brought under the
+# limits rather than having the limits raised to fit it.
+Metrics/BlockLength:
+  Exclude:
+    - "spec/**/*"
+    - "*.gemspec"
 
 RSpec/DescribeClass:
   Exclude:
