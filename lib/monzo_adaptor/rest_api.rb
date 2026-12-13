@@ -62,9 +62,10 @@ module MonzoAdaptor
     # Monzo's write endpoints (pots deposit/withdraw, feed items,
     # attachments, ...) require application/x-www-form-urlencoded bodies,
     # not JSON — ApiAdaptor::JSONClient can only send JSON, so these bypass
-    # it and use RestClient directly, while still returning an
-    # ApiAdaptor::Response and raising the same (Monzo-translated)
-    # exceptions as the JSON methods.
+    # it and use RestClient directly, while still sending the same
+    # credentials, headers and timeout, returning an ApiAdaptor::Response
+    # and raising the same (Monzo-translated) exceptions as the JSON
+    # methods.
     def put_form(url, params)
       form_request(:put, url, params)
     end
@@ -80,7 +81,12 @@ module MonzoAdaptor
     end
 
     def form_request(method, url, params)
-      ApiAdaptor::Response.new(RestClient.send(method, url, params))
+      ApiAdaptor::Response.new(
+        RestClient::Request.execute(method: method, url: url, payload: params, headers: form_headers,
+                                    timeout: form_timeout, open_timeout: form_timeout)
+      )
+    rescue RestClient::Exceptions::Timeout => e
+      raise ApiAdaptor::TimedOutException, e.message
     rescue RestClient::ExceptionWithResponse => e
       details = begin
         JSON.parse(e.http_body)
@@ -88,6 +94,18 @@ module MonzoAdaptor
         nil
       end
       raise self.class.translate_error(build_specific_http_error(e, url, details))
+    end
+
+    # The headers ApiAdaptor::JSONClient sends, less Content-Type, which
+    # rest-client sets for a form body.
+    def form_headers
+      headers = ApiAdaptor::JsonClient.default_request_headers
+      token = options[:bearer_token]
+      token ? headers.merge("Authorization" => "Bearer #{token}") : headers
+    end
+
+    def form_timeout
+      options[:timeout] || ApiAdaptor::JsonClient::DEFAULT_TIMEOUT_IN_SECONDS
     end
   end
 end

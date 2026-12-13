@@ -67,6 +67,45 @@ RSpec.describe MonzoAdaptor::RestApi do
       expect(response.parsed_content).to eq({})
     end
 
+    context "with a bearer token" do
+      let(:api_client) { described_class.new(endpoint, bearer_token: "access_token") }
+
+      it "sends the token, as the JSON requests do" do
+        stub = stub_request(:put, "#{endpoint}/pots/pot_123/deposit")
+               .with(headers: { "Authorization" => "Bearer access_token" })
+               .to_return(status: 200, body: "{}")
+
+        api_client.send(:put_form, "#{endpoint}/pots/pot_123/deposit", amount: 100)
+
+        expect(stub).to have_been_requested
+      end
+    end
+
+    it "sends no Authorization header without a bearer token" do
+      stub_request(:post, "#{endpoint}/feed").to_return(status: 200, body: "{}")
+
+      api_client.send(:post_form, "#{endpoint}/feed", type: "basic")
+
+      expect(a_request(:post, "#{endpoint}/feed").with { |req| !req.headers.key?("Authorization") }).to have_been_made
+    end
+
+    it "sends the same Accept and User-Agent headers as the JSON requests" do
+      stub = stub_request(:post, "#{endpoint}/feed")
+             .with(headers: ApiAdaptor::JsonClient.default_request_headers)
+             .to_return(status: 200, body: "{}")
+
+      api_client.send(:post_form, "#{endpoint}/feed", type: "basic")
+
+      expect(stub).to have_been_requested
+    end
+
+    it "times out like the JSON requests" do
+      stub_request(:post, "#{endpoint}/feed").to_timeout
+
+      expect { api_client.send(:post_form, "#{endpoint}/feed", type: "basic") }
+        .to raise_error(ApiAdaptor::TimedOutException)
+    end
+
     it "translates 403s from form requests the same way as JSON requests" do
       stub_request(:put, "#{endpoint}/pots/pot_123/deposit")
         .to_return(status: 403, body: { code: "forbidden.verification_required", message: "nope" }.to_json)
