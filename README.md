@@ -8,7 +8,9 @@ one module per resource, plus mirrored WebMock test helpers for consumers.
 It covers all nine of Monzo's documented resources (accounts, balance, pots,
 transactions, feed items, attachments, receipts, webhooks, and the
 `ping/whoami` auth check), OAuth2, and an optional typed value-object layer —
-see below.
+see below. It does not cover Monzo's Open Banking APIs (account information,
+payment initiation, variable recurring payments and confirmation of funds),
+which are only open to regulated third-party providers.
 
 API documentation is published at
 [huwd.github.io/monzo_adaptor](https://huwd.github.io/monzo_adaptor/).
@@ -37,8 +39,15 @@ balance["balance"] # => 5000 (minor units, e.g. pennies for GBP)
 ```
 
 Every resource method returns a plain `Hash`/`Array` (via `ApiAdaptor::Response#parsed_content`) — not
-a typed object. See `CLAUDE.md` for the full list of resource modules and
-methods.
+a typed object. The [API documentation](https://huwd.github.io/monzo_adaptor/)
+lists every method and its arguments.
+
+### Transaction history
+
+Monzo limits how far back you can read. For five minutes after a user
+authenticates, your client can fetch all of their transactions; after that,
+only the last 90 days. If you need a user's full history, fetch and store it
+straight after they authenticate.
 
 ### Errors
 
@@ -129,6 +138,44 @@ Field lists are ported from an earlier gem that
 reverse-engineered Monzo's real JSON shapes (particularly `Metadatum`'s ~80
 fields) over years of use, rather than re-derived from Monzo's public docs,
 which don't cover most of them.
+
+## Testing your application
+
+`MonzoAdaptor::TestHelpers` provides [WebMock](https://github.com/bblimke/webmock)
+stubs for every endpoint, so your tests never call Monzo. Each stub returns
+the example response from Monzo's own API documentation unless you pass a
+`response_body:`.
+
+Add `webmock` to your Gemfile's test group, since this gem does not depend on
+it, then include the helpers:
+
+```ruby
+require "webmock/rspec"
+require "monzo_adaptor/test_helpers/rest_api"
+require "monzo_adaptor/test_helpers/oauth"
+
+RSpec.describe "my app" do
+  include MonzoAdaptor::TestHelpers::RestApi
+  include MonzoAdaptor::TestHelpers::OAuth
+
+  it "reads a balance" do
+    stub_get_balance("acc_123")
+
+    api = MonzoAdaptor::RestApi.new(
+      MonzoAdaptor::TestHelpers::RestApi::MONZO_REST_ENDPOINT,
+      bearer_token: "token"
+    )
+
+    expect(api.get_balance("acc_123").parsed_content["balance"]).to eq(5000)
+  end
+end
+```
+
+The REST stubs answer requests to `https://api.test.monzo.com`, so point the
+client under test at `MonzoAdaptor::TestHelpers::RestApi::MONZO_REST_ENDPOINT`,
+or set the `MONZO_REST_ENDPOINT` environment variable to the endpoint your
+application uses. The OAuth stubs answer requests to Monzo's real OAuth URLs,
+which `MonzoAdaptor::OAuth` always uses.
 
 ## Testing philosophy
 
