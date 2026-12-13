@@ -72,8 +72,6 @@ RSpec.describe MonzoAdaptor::OAuth do
   end
 
   describe "HTTP client settings" do
-    let(:default_timeout) { ApiAdaptor::JsonClient::DEFAULT_TIMEOUT_IN_SECONDS }
-
     it "sends the same Accept and User-Agent headers as the API client on token requests" do
       stub = stub_request(:post, described_class::TOKEN_URL)
              .with(headers: ApiAdaptor::JsonClient.default_request_headers)
@@ -102,7 +100,8 @@ RSpec.describe MonzoAdaptor::OAuth do
       oauth.refresh("refresh_token")
 
       expect(RestClient::Request).to have_received(:execute)
-        .with(hash_including(timeout: default_timeout, open_timeout: default_timeout))
+        .with(hash_including(timeout: ApiAdaptor::JsonClient::DEFAULT_TIMEOUT_IN_SECONDS,
+                             open_timeout: ApiAdaptor::JsonClient::DEFAULT_TIMEOUT_IN_SECONDS))
     end
 
     it "uses a timeout given to the constructor" do
@@ -117,13 +116,15 @@ RSpec.describe MonzoAdaptor::OAuth do
     it "raises ApiAdaptor::TimedOutException when a token request times out" do
       stub_request(:post, described_class::TOKEN_URL).to_timeout
 
-      expect { oauth.exchange_code("auth_code") }.to raise_error(ApiAdaptor::TimedOutException)
+      expect { oauth.exchange_code("auth_code") }
+        .to raise_error(ApiAdaptor::TimedOutException, "Timed out connecting to server")
     end
 
     it "raises ApiAdaptor::TimedOutException when logout times out" do
       stub_request(:post, described_class::LOGOUT_URL).to_timeout
 
-      expect { oauth.logout("access_token") }.to raise_error(ApiAdaptor::TimedOutException)
+      expect { oauth.logout("access_token") }
+        .to raise_error(ApiAdaptor::TimedOutException, "Timed out connecting to server")
     end
   end
 end
