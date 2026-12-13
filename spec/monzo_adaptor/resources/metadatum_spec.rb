@@ -17,8 +17,26 @@ RSpec.describe MonzoAdaptor::Resources::Metadatum do
       expect(metadatum.mcc).to eq("5812")
     end
 
-    it "defaults an empty metadata Hash to all-nil fields" do
+    it "keeps custom keys it doesn't model in #extra, with String keys" do
+      metadatum = described_class.from_hash("notes" => "Lunch", :my_tag => "work", "budget" => "food")
+
+      expect(metadatum.extra).to eq("my_tag" => "work", "budget" => "food")
+      expect(metadatum.notes).to eq("Lunch")
+    end
+
+    it "keeps a custom key named extra rather than treating it as the field" do
+      expect(described_class.from_hash("extra" => "mine").extra).to eq("extra" => "mine")
+    end
+
+    it "leaves the caller's Hash unchanged" do
+      hash = { "notes" => "Lunch", "budget" => "food" }.freeze
+      described_class.from_hash(hash)
+      expect(hash).to eq("notes" => "Lunch", "budget" => "food")
+    end
+
+    it "defaults an empty metadata Hash to all-nil fields and no extras" do
       metadatum = described_class.from_hash({})
+      expect(metadatum.extra).to eq({})
       expect(metadatum.notes).to be_nil
     end
 
