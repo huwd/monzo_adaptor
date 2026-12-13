@@ -3,6 +3,7 @@
 require "json"
 require "uri"
 require "rest-client"
+require "api_adaptor"
 
 module MonzoAdaptor
   # OAuth2 client for the Monzo API.
@@ -61,10 +62,16 @@ module MonzoAdaptor
       uri.to_s
     end
 
-    def initialize(client_id:, client_secret:, redirect_uri:)
+    # @param [String] client_id Your client ID
+    # @param [String] client_secret Your client secret
+    # @param [String] redirect_uri Where Monzo should redirect the user after authorisation
+    # @param [Integer, nil] timeout Seconds to wait to connect and for a response,
+    #   defaulting to ApiAdaptor::JsonClient::DEFAULT_TIMEOUT_IN_SECONDS
+    def initialize(client_id:, client_secret:, redirect_uri:, timeout: nil)
       @client_id = client_id
       @client_secret = client_secret
       @redirect_uri = redirect_uri
+      @timeout = timeout || ApiAdaptor::JsonClient::DEFAULT_TIMEOUT_IN_SECONDS
     end
 
     # Exchanges a temporary authorization code for an access token
@@ -101,20 +108,29 @@ module MonzoAdaptor
     # @param [String] access_token The access token to invalidate
     #
     # @return [Boolean] true if the token was invalidated
-    def logout(access_token)
-      RestClient.post(LOGOUT_URL, "", "Authorization" => "Bearer #{access_token}")
+    def logout(access_token) # rubocop:disable Naming/PredicateMethod -- an action, not a query
+      post(LOGOUT_URL, "", "Authorization" => "Bearer #{access_token}")
       true
-    rescue RestClient::ExceptionWithResponse => e
-      raise AuthenticationError.new(e.response.code, e.response.body)
     end
 
     private
 
-    attr_reader :client_secret
+    attr_reader :client_secret, :timeout
 
     def post_token(params)
-      response = RestClient.post(TOKEN_URL, params)
-      JSON.parse(response.body)
+      JSON.parse(post(TOKEN_URL, params).body)
+    end
+
+    # Posts with the headers and timeout ApiAdaptor::JsonClient uses, less
+    # Content-Type, which rest-client sets for a form body.
+    def post(url, payload, headers = {})
+      RestClient::Request.execute(
+        method: :post, url: url, payload: payload,
+        headers: ApiAdaptor::JsonClient.default_request_headers.merge(headers),
+        timeout: timeout, open_timeout: timeout
+      )
+    rescue RestClient::Exceptions::Timeout => e
+      raise ApiAdaptor::TimedOutException, e.message
     rescue RestClient::ExceptionWithResponse => e
       raise AuthenticationError.new(e.response.code, e.response.body)
     end
