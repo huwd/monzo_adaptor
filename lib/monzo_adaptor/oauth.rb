@@ -52,14 +52,13 @@ module MonzoAdaptor
     #
     # @return [String] the authorization URL
     def self.authorize_url(client_id:, redirect_uri:, state:)
-      uri = URI(AUTHORIZE_URL)
-      uri.query = URI.encode_www_form(
+      query = URI.encode_www_form(
         client_id: client_id,
         redirect_uri: redirect_uri,
         response_type: "code",
         state: state
       )
-      uri.to_s
+      "#{AUTHORIZE_URL}?#{query}"
     end
 
     # @param [String] client_id Your client ID
@@ -118,7 +117,8 @@ module MonzoAdaptor
     attr_reader :client_secret, :timeout
 
     def post_token(params)
-      JSON.parse(post(TOKEN_URL, params).body)
+      # A RestClient::Response is the response body, as a String.
+      JSON.parse(post(TOKEN_URL, params))
     end
 
     # Posts with the headers and timeout ApiAdaptor::JsonClient uses, less
@@ -132,7 +132,7 @@ module MonzoAdaptor
     rescue RestClient::Exceptions::Timeout => e
       raise ApiAdaptor::TimedOutException, e
     rescue RestClient::ExceptionWithResponse => e
-      raise AuthenticationError.new(e.response.code, e.response.body)
+      raise AuthenticationError.new(e.http_code, e.http_body)
     end
   end
 end

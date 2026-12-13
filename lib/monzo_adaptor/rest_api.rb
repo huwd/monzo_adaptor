@@ -115,7 +115,7 @@ module MonzoAdaptor
                                     timeout: form_timeout, open_timeout: form_timeout)
       )
     rescue RestClient::Exceptions::Timeout => e
-      raise ApiAdaptor::TimedOutException, e.message
+      raise ApiAdaptor::TimedOutException, e
     rescue RestClient::ExceptionWithResponse => e
       raise self.class.translate_error(build_specific_http_error(e, url, error_details(e)))
     end

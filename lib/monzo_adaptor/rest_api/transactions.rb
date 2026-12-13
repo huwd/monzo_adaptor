@@ -9,10 +9,10 @@ module MonzoAdaptor
       # Retrieve a single transaction by its id
       #
       # @param [String] transaction_id The id of the transaction
-      # @param [Array<String>] expand Fields to expand, e.g. ["merchant"]
+      # @param [Array<String>, nil] expand Fields to expand, e.g. ["merchant"]
       #
       # @return [Hash] the transaction
-      def get_transaction(transaction_id, expand: [])
+      def get_transaction(transaction_id, expand: nil)
         get_json(api_url("/transactions/%s", transaction_id, query: { "expand[]" => expand }))
       end
 
