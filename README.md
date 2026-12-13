@@ -106,6 +106,32 @@ oauth.logout(access_token)
 A failed request raises `MonzoAdaptor::OAuth::AuthenticationError`, exposing
 `#http_code` and `#http_body`.
 
+## Webhooks
+
+Once you have registered a webhook with `register_webhook`, Monzo POSTs an
+event to your URL each time a transaction is created.
+`MonzoAdaptor::Webhook.parse` reads the request body:
+
+```ruby
+event = MonzoAdaptor::Webhook.parse(request.body.read)
+
+if event["type"] == "transaction.created"
+  transaction_id = event["data"]["id"]
+end
+```
+
+It raises `MonzoAdaptor::Webhook::InvalidPayload` if the body is not a Monzo
+event. Two things to handle yourself:
+
+- **Monzo does not sign webhook requests**, so anyone who knows your URL can
+  send one. Before acting on an event, fetch the transaction with
+  `get_transaction(transaction_id)`.
+- **Monzo retries a failed delivery up to 5 times**, so the same event can
+  arrive more than once. Use the transaction id to ignore repeats.
+
+In tests, `transaction_created_webhook_body` returns Monzo's documented
+example as a JSON string. Pass `data:` to use your own transaction.
+
 ## Optional typed resources
 
 `MonzoAdaptor::RestApi` always returns plain Hashes. If you'd rather work
