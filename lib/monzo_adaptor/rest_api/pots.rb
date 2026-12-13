@@ -12,7 +12,7 @@ module MonzoAdaptor
       #
       # @return [Hash] the list of pots
       def get_pots(current_account_id)
-        get_json("#{endpoint}/pots?current_account_id=#{CGI.escape(current_account_id)}")
+        get_json(api_url("/pots", query: { current_account_id: current_account_id }))
       end
 
       # Move money from an account into a pot
@@ -25,7 +25,7 @@ module MonzoAdaptor
       # @return [ApiAdaptor::Response] the updated pot
       def deposit_into_pot(pot_id, source_account_id:, amount:, dedupe_id:)
         put_form(
-          "#{endpoint}/pots/#{CGI.escape(pot_id)}/deposit",
+          api_url("/pots/%s/deposit", pot_id),
           source_account_id: source_account_id, amount: amount, dedupe_id: dedupe_id
         )
       end
@@ -40,7 +40,7 @@ module MonzoAdaptor
       # @return [ApiAdaptor::Response] the updated pot
       def withdraw_from_pot(pot_id, destination_account_id:, amount:, dedupe_id:)
         put_form(
-          "#{endpoint}/pots/#{CGI.escape(pot_id)}/withdraw",
+          api_url("/pots/%s/withdraw", pot_id),
           destination_account_id: destination_account_id, amount: amount, dedupe_id: dedupe_id
         )
       end

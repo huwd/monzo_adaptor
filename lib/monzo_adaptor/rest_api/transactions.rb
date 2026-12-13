@@ -13,9 +13,7 @@ module MonzoAdaptor
       #
       # @return [Hash] the transaction
       def get_transaction(transaction_id, expand: [])
-        query = expand.map { |field| "expand[]=#{CGI.escape(field)}" }.join("&")
-        query = "?#{query}" unless query.empty?
-        get_json("#{endpoint}/transactions/#{CGI.escape(transaction_id)}#{query}")
+        get_json(api_url("/transactions/%s", transaction_id, query: { "expand[]" => expand }))
       end
 
       # Retrieve the transactions on an account
@@ -31,9 +29,8 @@ module MonzoAdaptor
       #
       # @return [Hash] the list of transactions
       def get_transactions(account_id, since: nil, before: nil, limit: nil)
-        params = { account_id: account_id, since: since, before: before, limit: limit }.compact
-        query = params.map { |key, value| "#{key}=#{CGI.escape(value.to_s)}" }.join("&")
-        get_json("#{endpoint}/transactions?#{query}")
+        get_json(api_url("/transactions",
+                         query: { account_id: account_id, since: since, before: before, limit: limit }))
       end
 
       # Store key-value annotations against a transaction's metadata
@@ -47,7 +44,7 @@ module MonzoAdaptor
       #
       # @return [ApiAdaptor::Response] the updated transaction
       def annotate_transaction(transaction_id, metadata:)
-        patch_form("#{endpoint}/transactions/#{CGI.escape(transaction_id)}", metadata: metadata)
+        patch_form(api_url("/transactions/%s", transaction_id), metadata: metadata)
       end
     end
   end

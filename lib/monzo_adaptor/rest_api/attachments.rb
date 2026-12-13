@@ -13,7 +13,7 @@ module MonzoAdaptor
       # @return [ApiAdaptor::Response] file_url and upload_url
       def upload_attachment(file_name:, file_type:, content_length:)
         post_form(
-          "#{endpoint}/attachment/upload",
+          api_url("/attachment/upload"),
           file_name: file_name, file_type: file_type, content_length: content_length
         )
       end
@@ -27,7 +27,7 @@ module MonzoAdaptor
       # @return [ApiAdaptor::Response] the registered attachment
       def register_attachment(external_id:, file_url:, file_type:)
         post_form(
-          "#{endpoint}/attachment/register",
+          api_url("/attachment/register"),
           external_id: external_id, file_url: file_url, file_type: file_type
         )
       end
@@ -38,7 +38,7 @@ module MonzoAdaptor
       #
       # @return [ApiAdaptor::Response] an empty response on success
       def deregister_attachment(id)
-        post_form("#{endpoint}/attachment/deregister", id: id)
+        post_form(api_url("/attachment/deregister"), id: id)
       end
     end
   end
