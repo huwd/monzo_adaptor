@@ -139,4 +139,4 @@ When adding a new resource or method, follow red-green-refactor, committing betw
 ## Style
 
 - Double quotes for strings
-- Ruby >= 3.2
+- Ruby >= 3.3
