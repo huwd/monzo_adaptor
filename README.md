@@ -49,6 +49,18 @@ authenticates, your client can fetch all of their transactions; after that,
 only the last 90 days. If you need a user's full history, fetch and store it
 straight after they authenticate.
 
+`get_transactions` returns one page of at most 100. `each_transaction` follows
+Monzo's pagination for you:
+
+```ruby
+api.each_transaction(account_id) do |transaction|
+  store(transaction)
+end
+
+# Or, without a block, an Enumerator that fetches pages as it needs them:
+api.each_transaction(account_id, since: "2026-01-01T00:00:00Z").first(10)
+```
+
 ### Errors
 
 `api_adaptor` maps HTTP status codes to exception classes
