@@ -30,6 +30,9 @@ bundle exec rspec
 # Single test file
 bundle exec rspec spec/monzo_adaptor/rest_api/accounts_spec.rb
 
+# Check Gemfile.lock for gems with known advisories
+bundle exec bundle-audit check --update
+
 # Lint
 # .rubocop_todo.yml lists files with existing offences, to shrink rather
 # than grow
