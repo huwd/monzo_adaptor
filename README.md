@@ -10,6 +10,9 @@ transactions, feed items, attachments, receipts, webhooks, and the
 `ping/whoami` auth check), OAuth2, and an optional typed value-object layer —
 see below.
 
+API documentation is published at
+[huwd.github.io/monzo_adaptor](https://huwd.github.io/monzo_adaptor/).
+
 ## Installation
 
 Add this line to your application's Gemfile:
