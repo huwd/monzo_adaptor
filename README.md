@@ -167,4 +167,5 @@ bundle exec rake   # runs rspec + rubocop
 
 ## License
 
-MIT.
+The gem is available as open source under the terms of the
+[MIT License](LICENSE.txt).
