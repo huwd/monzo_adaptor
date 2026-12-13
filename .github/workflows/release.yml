@@ -1,0 +1,44 @@
+# A dry run of a release, run by hand: builds the gem from the chosen
+# branch, installs and loads it, and shows the release notes its version
+# would get. It never publishes. Releases themselves run from ci.yml when
+# a version bump reaches main.
+name: Release dry run
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    name: Build and check the gem
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1.349.0
+        with:
+          ruby-version: "4.0"
+          bundler: none
+
+      - name: Build, install and load the gem
+        run: |
+          set -euo pipefail
+          gem build monzo_adaptor.gemspec --output pkg/monzo_adaptor.gem
+          gem install pkg/monzo_adaptor.gem --no-document
+          ruby -r monzo_adaptor -e 'puts MonzoAdaptor::VERSION'
+
+      - name: Show the release notes
+        run: |
+          ruby -r ./.github/scripts/release -e '
+            version = Release.parse_version(File.read(Release::VERSION_FILE))
+            notes = Release.notes_for(File.read(Release::CHANGELOG), version)
+            abort "::error::CHANGELOG.md has no ## [#{version}] section" unless notes
+            puts "### Release notes for v#{version}", "", notes
+          ' >> "$GITHUB_STEP_SUMMARY"

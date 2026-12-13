@@ -119,6 +119,20 @@ and lists debride's findings in the job summary; it never blocks a
 merge. Add public API that only the gem's users call to
 `.debride-allowlist`, and delete anything else debride finds.
 
+## Releases
+
+Merging a version bump to `main` releases it. A release pull request only changes `MonzoAdaptor::VERSION` (and the gem's own entry in `Gemfile.lock`) and moves the `## [Unreleased]` changelog entries under a new `## [X.Y.Z] - YYYY-MM-DD` heading. The gem stays at `0.0.0` until its first release.
+
+The `release-check` and `release` jobs at the end of `.github/workflows/ci.yml` run `.github/scripts/release.rb`, after every blocking job passes on a push to `main` that changes the version:
+
+- Check that `CHANGELOG.md` has the version's section and that its tag is free
+- Wait for a maintainer to approve the `release` environment
+- Draft a GitHub Release with the built gem and the changelog notes
+- Publish that gem to RubyGems using Trusted Publishing (OIDC)
+- Publish the GitHub Release, which tags the commit
+
+Every step can be rerun after a failure. RubyGems' trusted publisher names `ci.yml` and the `release` environment, so the release jobs must stay in `ci.yml`. `release.rb` is shared with `api_adaptor`; keep the two in step. To check a build without publishing, run the "Release dry run" workflow (`release.yml`) by hand.
+
 ## Environment Variables
 
 - `CONTRACT` — Set to `1` to run the docs-drift contract check (network access, not run in CI).
