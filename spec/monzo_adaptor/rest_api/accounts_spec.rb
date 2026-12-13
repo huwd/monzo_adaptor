@@ -14,7 +14,8 @@ RSpec.describe MonzoAdaptor::RestApi::Accounts do
       stub_get_accounts
       expect(api_client.get_accounts.parsed_content).to eq(
         "accounts" => [
-          { "id" => "acc_00009237aqC8c5umZmrRdh", "description" => "Peter Pan's Account", "created" => "2015-11-13T12:17:42Z" }
+          { "id" => "acc_00009237aqC8c5umZmrRdh", "description" => "Peter Pan's Account",
+            "created" => "2015-11-13T12:17:42Z" }
         ]
       )
     end

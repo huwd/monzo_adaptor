@@ -42,7 +42,8 @@ RSpec.describe MonzoAdaptor::RestApi::Transactions do
       api_client.get_transactions(account_id, since: "2020-01-01T00:00:00Z", before: "2020-02-01T00:00:00Z", limit: 50)
 
       expect(WebMock).to have_requested(:get, "#{endpoint}/transactions")
-        .with(query: { "account_id" => account_id, "since" => "2020-01-01T00:00:00Z", "before" => "2020-02-01T00:00:00Z", "limit" => "50" })
+        .with(query: { "account_id" => account_id, "since" => "2020-01-01T00:00:00Z",
+                       "before" => "2020-02-01T00:00:00Z", "limit" => "50" })
     end
   end
 
