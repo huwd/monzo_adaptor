@@ -4,22 +4,25 @@
 # Publishes monzo_adaptor when a push to main changes its version. ci.yml
 # runs each step after every blocking check passes:
 #
-#   check    Did this push change the version? If so, does CHANGELOG.md
-#            have its section, and is its tag free or already on this
+#   check    Did this push change the version, or does an unchanged
+#            version have a changelog section but no tag, as after a
+#            failed release? If so, is its tag free or already on this
 #            commit? Read-only; it runs before the release environment
 #            asks for approval.
 #   prepare  Create a draft GitHub Release on this commit, with the
-#            changelog section as notes and the built gem attached, and
+#            changelog section as notes and the built gem attached, or
+#            reuse an existing draft, whose commit must be on main; then
 #            download that gem to pkg/. Needs GH_TOKEN.
 #   push     Push pkg/'s gem to RubyGems, unless that version is already
 #            there; then it must be the same file. Needs RubyGems
 #            credentials.
-#   finish   Publish the draft, which creates the tag on this commit.
+#   finish   Publish the draft, which creates the tag on its commit.
 #            Needs GH_TOKEN.
 #
 # Each step can run again after a failure: a rerun reuses the draft's gem
 # rather than building a new one, so what reaches RubyGems is always the
-# file attached to the release.
+# file attached to the release. When a rerun cannot succeed, a fix merged
+# to main resumes the release from the draft.
 
 require "digest"
 require "fileutils"
@@ -57,10 +60,14 @@ module Release
   # Runs commands, so specs can replace it.
   class Shell
     def run(*command)
-      output, status = Open3.capture2(*command)
-      raise Error, "#{command.first(3).join(" ")} failed" unless status.success?
+      output, errors, status = Open3.capture3(*command)
+      return output if status.success?
 
-      output
+      # What the command printed says why, such as RubyGems' reason for
+      # refusing a push.
+      printed = (output + errors).strip
+      failed = "#{command.first(3).join(" ")} failed"
+      raise Error, printed.empty? ? failed : "#{failed}:\n#{printed}"
     end
 
     def try(*command)
@@ -88,23 +95,25 @@ module Release
     end
 
     # Writes release=true and the version to GITHUB_OUTPUT when this push
-    # changed the version and the release can go ahead.
+    # changed the version, or follows a release cut short, and the release
+    # can go ahead.
     def check
-      previous = Release.parse_version(@shell.try("git", "show", "#{base_commit}:#{VERSION_FILE}"))
-      if previous == version
-        @out.puts "Version #{version} unchanged; nothing to release"
-        return output(release: false)
-      end
+      reason = release_reason
+      @out.puts reason || "Version #{version} unchanged; nothing to release"
+      return output(release: false) unless reason
 
-      notes
-      tag_free!
-      @out.puts "Releasing #{version} (was #{previous || "absent"}) from #{commit}"
+      tag_free!(commit)
       output(release: true, version: version)
     end
 
     def prepare
-      tag_free!
       release = github_release
+      target = release ? release.fetch("targetCommitish") : commit
+      # A draft from an earlier push must be on main: HEAD or its ancestor.
+      on_main = @shell.try("git", "merge-base", "--is-ancestor", target, commit)
+      raise Error, "The #{tag} release targets #{target}, which is not on main" unless on_main
+
+      tag_free!(target)
       if release.nil? then create_draft
       else
         @out.puts release.fetch("isDraft") ? "Resuming the draft release #{tag}" : "#{tag} is already published"
@@ -125,11 +134,13 @@ module Release
     end
 
     def finish
+      release = github_release or raise Error, "There is no #{tag} release to publish"
+      target = release.fetch("targetCommitish")
       @shell.run("gh", "release", "edit", tag, "--draft=false")
       tagged = tag_commit
-      raise Error, "#{tag} points to #{tagged}, not #{commit}" unless tagged == commit
+      raise Error, "#{tag} points to #{tagged}, not #{target}" unless tagged == target
 
-      @out.puts "Published #{tag} at #{commit}"
+      @out.puts "Published #{tag} at #{target}"
     end
 
     private
@@ -139,13 +150,9 @@ module Release
         raise Error, "No VERSION in #{VERSION_FILE}"
     end
 
-    def tag
-      "v#{version}"
-    end
+    def tag = "v#{version}"
 
-    def gem_path
-      "pkg/#{GEM}-#{version}.gem"
-    end
+    def gem_path = "pkg/#{GEM}-#{version}.gem"
 
     def commit
       @commit ||= @shell.run("git", "rev-parse", "HEAD").strip
@@ -169,11 +176,24 @@ module Release
       refs.lines.last&.split&.first
     end
 
-    def tag_free!
+    def tag_free!(target)
       tagged = tag_commit
-      return if tagged.nil? || tagged == commit
+      return if tagged.nil? || tagged == target
 
-      raise Error, "#{tag} already exists on #{tagged}, not this commit #{commit}"
+      raise Error, "#{tag} already exists on #{tagged}, not this commit #{target}"
+    end
+
+    # Why this push releases the version, or nil if it does not. Either
+    # the version changed, or its release was cut short: the changelog has
+    # a section for it, but it has no tag yet.
+    def release_reason
+      previous = Release.parse_version(@shell.try("git", "show", "#{base_commit}:#{VERSION_FILE}"))
+      if previous != version
+        notes
+        "Releasing #{version} (was #{previous || "absent"}) from #{commit}"
+      elsif tag_commit.nil? && Release.notes_for(File.read(CHANGELOG), version)
+        "Resuming the unfinished release of #{version}: #{tag} is not tagged yet"
+      end
     end
 
     def github_release
