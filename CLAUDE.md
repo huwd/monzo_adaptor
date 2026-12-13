@@ -56,7 +56,7 @@ CONTRACT=1 bundle exec rspec spec/contract
 
 - Unit tests use `include MonzoAdaptor::TestHelpers::RestApi` for stubbing.
 - Contract specs are tagged `contract: true` and excluded by default; enabled with `CONTRACT=1`. They hit `raw.githubusercontent.com` only — no other network access is permitted in specs.
-- Coverage is enforced via SimpleCov: minimum 80% line, 75% branch (see `spec/spec_helper.rb`).
+- Coverage is enforced via SimpleCov when `CI` is set: at least 99% of lines and 95% of branches overall, and 95% and 80% in each file (see `spec/spec_helper.rb`). `CI=1 bundle exec rspec` applies the gates locally.
 
 ## Environment Variables
 

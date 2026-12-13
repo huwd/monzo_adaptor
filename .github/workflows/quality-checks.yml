@@ -50,6 +50,20 @@ jobs:
       - name: Run RSpec
         run: bundle exec rspec
 
+      # SimpleCov writes its totals even when the coverage gate fails, so
+      # the summary shows how far below the gate a failing run is.
+      - name: Write coverage summary
+        if: always()
+        run: |
+          if [ -f coverage/.last_run.json ]; then
+            ruby -rjson -e '
+              result = JSON.parse(File.read("coverage/.last_run.json")).fetch("result")
+              puts "### Coverage (Ruby ${{ matrix.ruby }})", "", "| Lines | Branches |", "| ----- | -------- |",
+                   "| #{result.fetch("line")}% | #{result.fetch("branch")}% |", "",
+                   "CI fails below 99% of lines or 95% of branches overall, or 95% and 80% in any one file."
+            ' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Upload coverage report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
