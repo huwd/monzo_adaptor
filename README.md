@@ -264,7 +264,9 @@ under a new `## [X.Y.Z] - YYYY-MM-DD` heading. Merging it starts the release:
    environment.
 3. It builds the gem and attaches it to a draft GitHub Release, with the
    version's changelog section as the notes.
-4. It pushes that gem to RubyGems with Trusted Publishing.
+4. It pushes that gem to RubyGems with Trusted Publishing. To create a new
+   gem, RubyGems also needs the owner's account ID, from the repository
+   variable `RUBYGEMS_OWNER_ID`.
 5. It publishes the GitHub Release, which creates the `vX.Y.Z` tag on the
    merged commit.
 
