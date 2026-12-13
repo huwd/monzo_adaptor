@@ -1,0 +1,105 @@
+name: Release RubyGem
+
+# Publishes the gem to RubyGems when bin/release pushes a vX.Y.Z tag. It
+# checks that the tag, MonzoAdaptor::VERSION and CHANGELOG.md agree, runs
+# the checks, builds and installs the gem, then publishes with RubyGems
+# trusted publishing, so no API key is stored in the repository.
+#
+# Run it by hand with dry_run: "true" to do everything except publish.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run all checks and build steps but do not publish"
+        required: true
+        default: "true"
+        type: choice
+        options: ["true", "false"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    environment:
+      name: rubygems
+      url: https://rubygems.org/gems/monzo_adaptor
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1.349.0
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+
+      - name: Validate tag format
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s\n' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z]+)*$'; then
+            echo "Tag '$TAG' does not match the expected format, such as v1.0.0 or v1.0.0-beta.1"
+            exit 1
+          fi
+
+      - name: Determine version and tag
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="$(ruby -r ./lib/monzo_adaptor/version -e 'puts MonzoAdaptor::VERSION')"
+          if [ "$EVENT_NAME" = "push" ]; then
+            TAG="$REF_NAME"
+          else
+            TAG="v${VERSION}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: "Preflight: tag must match MonzoAdaptor::VERSION"
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: test "v${VERSION}" = "$TAG"
+
+      - name: "Preflight: CHANGELOG.md must have a section for this version"
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: grep -Fq "## [${VERSION}]" CHANGELOG.md
+
+      - name: Run RSpec
+        run: bundle exec rspec
+
+      - name: Run RuboCop
+        run: bundle exec rubocop
+
+      - name: Build gem
+        run: bundle exec rake build
+
+      - name: Install the built gem and require it
+        run: |
+          set -euo pipefail
+          GEM_FILE="$(ls -1 pkg/*.gem | head -n 1)"
+          gem install "$GEM_FILE" --no-document
+          ruby -r monzo_adaptor -e 'puts MonzoAdaptor::VERSION'
+
+      - name: Publish to RubyGems with trusted publishing
+        if: github.event_name == 'push' || inputs.dry_run == 'false'
+        uses: rubygems/release-gem@v1.5.0
