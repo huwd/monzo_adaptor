@@ -15,6 +15,7 @@ gem "rubocop-rspec"
 gem "rubocop-yard"
 
 gem "bundler-audit", "~> 0.9"
+gem "mutant-rspec", "~> 0.17"
 gem "redcarpet", "~> 3.6"
 gem "rubocop", "~> 1.89"
 gem "simplecov", "~> 1.2"

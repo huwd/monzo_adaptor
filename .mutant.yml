@@ -1,0 +1,17 @@
+# Mutation testing: https://github.com/mbj/mutant
+# Free for open-source projects; usage must be declared.
+usage: opensource
+integration:
+  name: rspec
+includes:
+  - lib
+requires:
+  - monzo_adaptor
+matcher:
+  subjects:
+    - MonzoAdaptor*
+  ignore:
+    # Stub helpers for the gem's users: mostly literal response payloads,
+    # whose mutations no spec could meaningfully kill. Their request paths
+    # are checked by the client specs that use them.
+    - MonzoAdaptor::TestHelpers*

@@ -51,6 +51,9 @@ module MonzoAdaptor
     # equivalent, if one exists; otherwise returns it unchanged.
     #
     # @api private
+    # mutant:disable - passing error itself as the message gives the same
+    # message, since an exception's message is its to_s; the specs pin
+    # every other argument.
     def self.translate_error(error)
       translated_class = TRANSLATED_ERRORS[error.class]
       return error unless translated_class

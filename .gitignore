@@ -13,3 +13,6 @@
 
 /vendor/
 .claude/
+
+# mutant session data
+/.mutant/

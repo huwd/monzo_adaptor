@@ -1,22 +1,26 @@
 # frozen_string_literal: true
 
-require "simplecov"
+# mutant loads this file to run each mutation's specs. Coverage of those
+# partial runs means nothing, and with CI set the gates below would fail
+# the mutant job, so SimpleCov stays off when mutant is running.
+unless defined?(Mutant)
+  require "simplecov"
+  SimpleCov.start do
+    enable_coverage :branch
+    add_filter "/spec/"
 
-SimpleCov.start do
-  enable_coverage :branch
-  add_filter "/spec/"
-
-  # CI providers set CI to "true"; any value turns the gates on, so a
-  # focused local run, such as the contract specs alone, reports without
-  # failing. Set from the measured 100% of 405 lines and 24 branches.
-  if ENV["CI"]
-    coverage(:line) do
-      minimum 99
-      minimum 95, per: :file
-    end
-    coverage(:branch) do
-      minimum 95
-      minimum 80, per: :file
+    # CI providers set CI to "true"; any value turns the gates on, so a
+    # focused local run, such as the contract specs alone, reports without
+    # failing. Set from the measured 100% of 405 lines and 24 branches.
+    if ENV["CI"]
+      coverage(:line) do
+        minimum 99
+        minimum 95, per: :file
+      end
+      coverage(:branch) do
+        minimum 95
+        minimum 80, per: :file
+      end
     end
   end
 end
