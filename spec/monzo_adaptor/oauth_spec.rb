@@ -10,10 +10,40 @@ RSpec.describe MonzoAdaptor::OAuth do
   let(:client_secret) { "client_secret" }
   let(:redirect_uri) { "https://example.com/oauth/callback" }
   let(:oauth) { described_class.new(client_id:, client_secret:, redirect_uri:) }
+  let(:code_exchange) do
+    { "grant_type" => "authorization_code", "client_id" => client_id, "client_secret" => client_secret,
+      "redirect_uri" => redirect_uri, "code" => "auth_code" }
+  end
+
+  # The stub helpers match on grant_type alone, so these check the rest of
+  # what is sent.
+  def token_request(body)
+    a_request(:post, described_class::TOKEN_URL).with(body: body)
+  end
+
+  describe "token requests" do
+    it "sends the client's credentials and redirect URI with the code" do
+      stub_exchange_code
+      oauth.exchange_code("auth_code")
+
+      expect(token_request(code_exchange)).to have_been_made
+    end
+
+    it "reports a failed request's status and body" do
+      stub_exchange_code_failure
+
+      expect { oauth.exchange_code("bad_code") }.to raise_error(MonzoAdaptor::OAuth::AuthenticationError) do |error|
+        expect(error.http_code).to eq(400)
+        expect(error.http_body).to eq('{"error":"invalid_grant"}')
+        expect(error.message).to eq('Monzo OAuth request failed with status 400: {"error":"invalid_grant"}')
+      end
+    end
+  end
 
   describe ".authorize_url" do
     it "builds the Monzo authorization URL with the required parameters" do
       url = described_class.authorize_url(client_id:, redirect_uri:, state: "some-state")
+      expect(url).to start_with("https://auth.monzo.com/?")
       uri = URI(url)
       params = URI.decode_www_form(uri.query).to_h
 
@@ -33,12 +63,15 @@ RSpec.describe MonzoAdaptor::OAuth do
       token = oauth.exchange_code("auth_code")
 
       expect(token).to include("access_token" => "access_token", "refresh_token" => "refresh_token")
+      expect(token_request(code_exchange)).to have_been_made
     end
 
     it "raises MonzoAdaptor::OAuth::AuthenticationError on a failed exchange" do
       stub_exchange_code_failure
 
-      expect { oauth.exchange_code("bad_code") }.to raise_error(MonzoAdaptor::OAuth::AuthenticationError)
+      expect { oauth.exchange_code("bad_code") }.to raise_error(MonzoAdaptor::OAuth::AuthenticationError) do |error|
+        expect([error.http_code, error.http_body]).to eq([400, '{"error":"invalid_grant"}'])
+      end
     end
   end
 
@@ -48,12 +81,16 @@ RSpec.describe MonzoAdaptor::OAuth do
       token = oauth.refresh("refresh_token")
 
       expect(token).to include("access_token" => "access_token_2", "refresh_token" => "refresh_token_2")
+      expect(token_request("grant_type" => "refresh_token", "client_id" => client_id,
+                           "client_secret" => client_secret, "refresh_token" => "refresh_token")).to have_been_made
     end
 
     it "raises MonzoAdaptor::OAuth::AuthenticationError on a failed refresh" do
       stub_refresh_failure
 
-      expect { oauth.refresh("bad_refresh_token") }.to raise_error(MonzoAdaptor::OAuth::AuthenticationError)
+      expect { oauth.refresh("bad_refresh_token") }.to raise_error(MonzoAdaptor::OAuth::AuthenticationError) do |error|
+        expect([error.http_code, error.http_body]).to eq([400, '{"error":"invalid_grant"}'])
+      end
     end
   end
 
@@ -62,12 +99,18 @@ RSpec.describe MonzoAdaptor::OAuth do
       stub_logout("access_token")
 
       expect(oauth.logout("access_token")).to be true
+      # An empty body still sends Content-Length, which some servers
+      # require on a POST.
+      expect(a_request(:post, described_class::LOGOUT_URL).with(headers: { "Content-Length" => "0" }))
+        .to have_been_made
     end
 
     it "raises MonzoAdaptor::OAuth::AuthenticationError on a failed logout" do
       stub_logout_failure("bad_access_token")
 
-      expect { oauth.logout("bad_access_token") }.to raise_error(MonzoAdaptor::OAuth::AuthenticationError)
+      expect { oauth.logout("bad_access_token") }.to raise_error(MonzoAdaptor::OAuth::AuthenticationError) do |error|
+        expect([error.http_code, error.http_body]).to eq([401, '{"error":"invalid_token"}'])
+      end
     end
   end
 end
