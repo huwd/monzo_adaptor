@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "tmpdir"
 require "monzo_adaptor/test_helpers/rest_api/support/support"
 
 RSpec.describe MonzoAdaptor::TestHelpers::RestApi::Support do
@@ -33,5 +34,17 @@ RSpec.describe MonzoAdaptor::TestHelpers::RestApi::Support do
         helper.load_doc_example("_authentication.md", "Log Out")
       end.to raise_error(/No JSON example/)
     end
+
+    it "finds the examples from any working directory, as an installed gem must" do
+      example = Dir.chdir(Dir.tmpdir) { helper.load_doc_example("_balance.md", "Read balance") }
+
+      expect(example).to include("balance" => 5000)
+    end
+  end
+
+  it "keeps the vendored docs inside lib, so they ship with the gem" do
+    lib = File.expand_path("../../../../lib", __dir__)
+
+    expect(File.expand_path(described_class::FIXTURES_PATH)).to start_with("#{lib}/")
   end
 end
