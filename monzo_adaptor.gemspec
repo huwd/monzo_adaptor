@@ -12,7 +12,7 @@ Gem::Specification.new do |spec|
   spec.description = "Use the Monzo REST and OAuth2 APIs from Ruby"
   spec.homepage = "https://github.com/huwd/monzo_adaptor"
   spec.license = "MIT"
-  spec.required_ruby_version = ">= 3.2.0"
+  spec.required_ruby_version = ">= 3.3.0"
 
   spec.metadata["homepage_uri"] = spec.homepage
   spec.metadata["source_code_uri"] = "https://github.com/huwd/monzo_adaptor"
