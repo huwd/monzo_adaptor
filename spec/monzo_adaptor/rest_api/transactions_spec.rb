@@ -47,6 +47,17 @@ RSpec.describe MonzoAdaptor::RestApi::Transactions do
     end
   end
 
+  describe "#get_transactions with expand" do
+    let(:account_id) { "acc_00009237aqC8c5umZmrRdh" }
+
+    it "expands the given fields on every transaction" do
+      stub_get_transactions(account_id)
+      api_client.get_transactions(account_id, expand: ["merchant"])
+
+      expect(WebMock).to have_requested(:get, "#{endpoint}/transactions?account_id=#{account_id}&expand[]=merchant")
+    end
+  end
+
   describe "#each_transaction" do
     let(:account_id) { "acc_00009237aqC8c5umZmrRdh" }
 
@@ -108,6 +119,21 @@ RSpec.describe MonzoAdaptor::RestApi::Transactions do
 
       expect(WebMock).to have_requested(:get, "#{endpoint}/transactions")
         .with(query: { "account_id" => account_id, "limit" => "100" })
+    end
+
+    it "expands the given fields on every page" do
+      stub_each_transaction(account_id, page_size: 1, expand: ["merchant"], pages: [transactions("tx_1"), transactions])
+
+      expect(api_client.each_transaction(account_id, page_size: 1, expand: ["merchant"]).count).to eq(1)
+      first_page = "#{endpoint}/transactions?account_id=#{account_id}&expand[]=merchant&limit=1"
+      expect(WebMock).to have_requested(:get, first_page)
+      expect(WebMock).to have_requested(:get, "#{first_page}&since=tx_1")
+    end
+
+    it "keeps expand when used as an Enumerator" do
+      stub_each_transaction(account_id, page_size: 1, expand: ["merchant"], pages: [transactions("tx_1"), transactions])
+
+      expect(api_client.each_transaction(account_id, page_size: 1, expand: ["merchant"]).first(1).size).to eq(1)
     end
 
     it "returns an Enumerator that fetches pages only as they are needed" do

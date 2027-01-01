@@ -22,4 +22,17 @@ RSpec.describe MonzoAdaptor::TestHelpers::RestApi do
       expect(api_client.whoami.raw_response_body).to eq("pong")
     end
   end
+
+  describe "#stub_each_transaction" do
+    it "refuses a keyword each_transaction does not take" do
+      expect { stub_each_transaction("acc_1", pages: [], sinse: "tx_1") }
+        .to raise_error(ArgumentError, "unknown keywords: sinse")
+    end
+
+    it "matches each_transaction's requests when it expands fields" do
+      stub_each_transaction("acc_1", pages: [[{ "id" => "tx_1" }]], expand: [:merchant])
+
+      expect(api_client.each_transaction("acc_1", expand: ["merchant"]).map { |t| t["id"] }).to eq(["tx_1"])
+    end
+  end
 end
