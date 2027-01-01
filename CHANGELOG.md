@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support for Ruby 4.1. Every change is now tested on Ruby 3.3, 3.4,
   4.0 and 4.1.
 - An `expand:` option for `RestApi#get_transactions` and `RestApi#each_transaction`, so a list of transactions can include each merchant's details with `expand: ["merchant"]`, as `get_transaction` already allowed. `stub_each_transaction` takes the same option.
+- Each published gem carries a Sigstore attestation, so RubyGems.org
+  shows the workflow run that built it. 1.0.0 was published without one.
 
 ### Changed
 
