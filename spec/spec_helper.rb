@@ -7,7 +7,7 @@ unless defined?(Mutant)
   require "simplecov"
   SimpleCov.start do
     enable_coverage :branch
-    add_filter "/spec/"
+    skip "/spec/"
 
     # CI providers set CI to "true"; any value turns the gates on, so a
     # focused local run, such as the contract specs alone, reports without
