@@ -45,6 +45,18 @@ RSpec.configure do |config|
     c.syntax = :expect
   end
 
+  # Fixed application details for api_adaptor's User-Agent, so headers
+  # are the same whatever APP_* the environment has, and api_adaptor does
+  # not warn that they are unset.
+  config.before do
+    ApiAdaptor.reset_configuration!
+    ApiAdaptor.configure do |c|
+      c.app_name = "MonzoSpecs"
+      c.app_version = "1.0"
+      c.app_contact = "specs@example.com"
+    end
+  end
+
   # Contract specs hit the real monzo/docs source on GitHub to check our
   # vendored fixtures haven't drifted. They're excluded by default, and
   # never run in CI — see spec/contract/README.md.
