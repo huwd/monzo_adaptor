@@ -21,6 +21,11 @@ Consequences:
 ## Commands
 
 ```bash
+# Optional: Ruby 4.0 and the bundle, via Nix (or direnv allow)
+devenv shell
+# bundle exec rake inside the devenv
+devenv test
+
 # Run all checks (specs + rubocop)
 bundle exec rake
 

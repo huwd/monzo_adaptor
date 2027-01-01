@@ -16,3 +16,9 @@
 
 # mutant session data
 /.mutant/
+
+# devenv
+.devenv*
+devenv.local.nix
+devenv.local.yaml
+.direnv
