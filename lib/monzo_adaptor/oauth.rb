@@ -4,6 +4,7 @@ require "json"
 require "uri"
 require "rest-client"
 require "api_adaptor"
+require_relative "rest_api"
 
 module MonzoAdaptor
   # OAuth2 client for the Monzo API.
@@ -125,11 +126,12 @@ module MonzoAdaptor
     end
 
     # Posts with the headers and timeout ApiAdaptor::JsonClient uses, less
-    # Content-Type, which rest-client sets for a form body.
+    # Content-Type, which rest-client sets for a form body. User-Agent
+    # names the same products as RestApi's requests.
     def post(url, payload, headers = {})
       RestClient::Request.execute(
         method: :post, url: url, payload: payload,
-        headers: ApiAdaptor::JsonClient.default_request_headers.merge(headers),
+        headers: ApiAdaptor::JsonClient.default_request_headers(RestApi.user_agent_products).merge(headers),
         timeout: timeout, open_timeout: timeout
       )
     rescue RestClient::Exceptions::Timeout => e

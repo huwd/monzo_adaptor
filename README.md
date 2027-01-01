@@ -42,6 +42,30 @@ Every resource method returns a plain `Hash`/`Array` (via `ApiAdaptor::Response#
 a typed object. The [API documentation](https://huwd.github.io/monzo_adaptor/)
 lists every method and its arguments.
 
+### Identifying your application
+
+Every request, OAuth included, sends a `User-Agent` that names your
+application, then `monzo_adaptor` and `api_adaptor`:
+
+```text
+BookKeeper/3.1.0 (me@example.org) monzo_adaptor/1.1.0 api_adaptor/2.2.0
+```
+
+Set your application's details once, at startup:
+
+```ruby
+ApiAdaptor.configure do |config|
+  config.app_name = "BookKeeper"
+  config.app_version = "3.1.0"
+  config.app_contact = "me@example.org" # an email address or URL
+end
+```
+
+or in the environment, as `APP_NAME`, `APP_VERSION` and `APP_CONTACT`. Any
+detail left unset is left out of the header, and api_adaptor warns once on
+stderr; see [api_adaptor's User-Agent
+documentation](https://github.com/huwd/api_adaptor#user-agent).
+
 ### Transaction history
 
 Monzo limits how far back you can read. For five minutes after a user

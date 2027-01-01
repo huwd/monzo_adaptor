@@ -4,6 +4,7 @@ require "erb"
 require "json"
 require "rest-client"
 require_relative "errors"
+require_relative "version"
 
 module MonzoAdaptor
   # Monzo REST API client
@@ -11,6 +12,10 @@ module MonzoAdaptor
   # @see https://docs.monzo.com/
   class RestApi < ApiAdaptor::Base
     include ApiAdaptor::ExceptionHandling
+
+    # Every request's User-Agent names monzo_adaptor after the
+    # application's own details, which ApiAdaptor.configure sets.
+    user_agent_product "monzo_adaptor", VERSION
 
     require_relative "rest_api/whoami"
     require_relative "rest_api/accounts"
@@ -133,7 +138,7 @@ module MonzoAdaptor
     # The headers ApiAdaptor::JSONClient sends, less Content-Type, which
     # rest-client sets for a form body.
     def form_headers
-      headers = ApiAdaptor::JsonClient.default_request_headers
+      headers = ApiAdaptor::JsonClient.default_request_headers(options.fetch(:user_agent_products))
       token = options[:bearer_token]
       token ? headers.merge("Authorization" => "Bearer #{token}") : headers
     end
