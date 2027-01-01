@@ -19,6 +19,28 @@ updates:
           - "minor"
           - "patch"
 
+  # Release tools: sigstore-cli and its dependencies, which the release
+  # job in ci.yml installs from .github/release/Gemfile.lock. Same schedule
+  # and cooldown as the gem's own bundle.
+  - package-ecosystem: bundler
+    directory: "/.github/release"
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+    open-pull-requests-limit: 2
+    groups:
+      release-tools:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
   # Dependabot updates .github/workflows/actions.lock in the same pull
   # request. It cannot see the gh-actions-lock extension version pinned in
   # ci.yml (--pin vX.Y.Z); bump that by hand.

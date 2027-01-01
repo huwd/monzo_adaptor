@@ -8,7 +8,7 @@ require "json"
 class FakeReleaseShell
   SERVER_ERROR = "gh release create failed:\nHTTP 500 (https://api.github.com/repos/huwd/monzo_adaptor/releases)"
 
-  attr_accessor :release
+  attr_accessor :release, :signing_fails
   attr_reader :commands, :tags, :pushed
   # How each gh release create fails, in turn: :error (a server error),
   # :error_after_creating (a server error, though the draft was made,
@@ -28,6 +28,7 @@ class FakeReleaseShell
     @tags = tags
     @release = release
     @rubygems_published = rubygems_published
+    @signing_fails = false
     @on_main = []
     @commands = []
     @pushed = []
@@ -71,7 +72,8 @@ class FakeReleaseShell
     return [:"release_#{command[2]}", 3] if command.first(2) == %w[gh release]
 
     [{ %w[git rev-parse] => :rev_parse, %w[git ls-remote] => :ls_remote,
-       %w[gem build] => :gem_build, %w[gem push] => :gem_push }.fetch(command.first(2)), 2]
+       %w[gem build] => :gem_build, %w[gem push] => :gem_push,
+       %w[bundle exec] => :bundle_exec }.fetch(command.first(2)), 2]
   end
 
   def rev_parse(*)
@@ -87,15 +89,21 @@ class FakeReleaseShell
     File.write(path, "built #{path}")
   end
 
-  def gem_push(path)
-    @pushed << File.read(path)
+  # bundle exec sigstore-cli sign FILE --bundle BUNDLE
+  def bundle_exec(_tool, _sign, path, _flag, bundle)
+    raise Release::Error, "bundle exec sigstore-cli failed" if @signing_fails
+
+    File.write(bundle, "signature of #{File.read(path)}")
+  end
+
+  # gem push FILE --attestation BUNDLE: records the gem and its attestation.
+  def gem_push(path, _flag, attestation)
+    @pushed << [File.read(path), File.read(attestation)]
   end
 
   # gh release view TAG --json ...
   def release_view(*)
-    if @view_fails_after_create && @create_tried
-      raise Release::Error, "gh release view failed:\nHTTP 502 (https://api.github.com/graphql)"
-    end
+    raise Release::Error, "gh release view failed:\nHTTP 502 (https://api.github.com/graphql)" if @view_broken
     raise Release::Error, "gh release view failed:\nrelease not found" unless @release
 
     @release.to_json
@@ -103,7 +111,7 @@ class FakeReleaseShell
 
   # gh release create TAG FILE --draft --target COMMIT ...
   def release_create(tag, path, *flags)
-    @create_tried = true
+    @view_broken = @view_fails_after_create
     target = flags[flags.index("--target") + 1]
     draft = { "isDraft" => true, "targetCommitish" => target, "tag" => tag, "assets" => [], "asset" => nil }
     fail_create(@create_failures.shift, draft)

@@ -134,7 +134,7 @@ The `release-check` and `release` jobs at the end of `.github/workflows/ci.yml` 
 - Check that `CHANGELOG.md` has the version's section and that its tag is free
 - Wait for a maintainer to approve the `release` environment
 - Draft a GitHub Release with the built gem and the changelog notes
-- Publish that gem to RubyGems using Trusted Publishing (OIDC)
+- Sign that gem with Sigstore and publish it, with the attestation, to RubyGems using Trusted Publishing (OIDC). sigstore-cli is pinned in `.github/release/Gemfile.lock`
 - Publish the GitHub Release, which tags the commit
 
 Every step can be rerun after a failure. When a rerun cannot succeed, merge a fix: a push to `main` that leaves the version unchanged resumes its release while the version has a changelog section but no tag, reusing the draft and tagging the draft's commit. RubyGems' trusted publisher names `ci.yml` and the `release` environment, so the release jobs must stay in `ci.yml`. `release.rb` is shared with `api_adaptor`; keep the two in step. To check a build without publishing, run the "Release dry run" workflow (`release.yml`) by hand.
