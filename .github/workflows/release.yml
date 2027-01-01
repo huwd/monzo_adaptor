@@ -42,6 +42,9 @@ jobs:
       - name: Build, install and load the gem
         run: |
           set -euo pipefail
+          # gem build --output does not create pkg/, which a fresh
+          # checkout lacks because it is gitignored.
+          mkdir -p pkg
           gem build monzo_adaptor.gemspec --output pkg/monzo_adaptor.gem
           gem install pkg/monzo_adaptor.gem --no-document
           ruby -r monzo_adaptor -e 'puts MonzoAdaptor::VERSION'
