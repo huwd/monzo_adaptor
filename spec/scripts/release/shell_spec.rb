@@ -25,6 +25,14 @@ RSpec.describe Release::Shell, :aggregate_failures do
     expect(shell.try("false")).to be_nil
   end
 
+  describe "#wait" do
+    it "sleeps for the seconds given" do
+      allow(Kernel).to receive(:sleep)
+      shell.wait(10)
+      expect(Kernel).to have_received(:sleep).with(10)
+    end
+  end
+
   describe "#rubygems_sha" do
     let(:url) { "https://rubygems.org/api/v2/rubygems/monzo_adaptor/versions/2.1.0.json" }
 
