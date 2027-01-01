@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Requests name `monzo_adaptor/<version>` in their `User-Agent`, after
+  your application's name, version and contact, on OAuth and form
+  requests as well as JSON ones. Set those details with
+  `ApiAdaptor.configure` or `APP_NAME`, `APP_VERSION` and `APP_CONTACT`;
+  see the README.
+- Needs api_adaptor 2.2 or later, which builds that header.
+
 ## [1.0.0] - 2026-12-13
 
 ### Added
