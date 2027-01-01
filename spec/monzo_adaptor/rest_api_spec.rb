@@ -6,6 +6,25 @@ RSpec.describe MonzoAdaptor::RestApi do
   let(:endpoint) { "https://api.test.monzo.com" }
   let(:api_client) { described_class.new(endpoint) }
 
+  describe "User-Agent" do
+    let(:product) { "monzo_adaptor/#{MonzoAdaptor::VERSION}" }
+
+    it "names monzo_adaptor after the application and before api_adaptor" do
+      expect(described_class.user_agent_products).to eq([product])
+    end
+
+    it "sends it on JSON requests" do
+      user_agent = %r{\AMonzoSpecs/1\.0 \(specs@example\.com\) #{Regexp.escape(product)} api_adaptor/}
+      stub = stub_request(:get, "#{endpoint}/ping/whoami")
+             .with(headers: { "User-Agent" => user_agent })
+             .to_return(status: 200, body: "{}")
+
+      api_client.get_json("#{endpoint}/ping/whoami")
+
+      expect(stub).to have_been_requested
+    end
+  end
+
   describe "request URLs" do
     before { stub_request(:any, %r{\Ahttps://api\.test\.monzo\.com/}).to_return(body: "{}") }
 
@@ -154,7 +173,7 @@ RSpec.describe MonzoAdaptor::RestApi do
 
     it "sends the same Accept and User-Agent headers as the JSON requests" do
       stub = stub_request(:post, "#{endpoint}/feed")
-             .with(headers: ApiAdaptor::JsonClient.default_request_headers)
+             .with(headers: ApiAdaptor::JsonClient.default_request_headers(described_class.user_agent_products))
              .to_return(status: 200, body: "{}")
 
       api_client.send(:post_form, "#{endpoint}/feed", type: "basic")
