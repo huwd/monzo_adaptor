@@ -117,7 +117,7 @@ RSpec.describe MonzoAdaptor::OAuth do
   describe "HTTP client settings" do
     it "sends the same Accept and User-Agent headers as the API client on token requests" do
       stub = stub_request(:post, described_class::TOKEN_URL)
-             .with(headers: ApiAdaptor::JsonClient.default_request_headers)
+             .with(headers: ApiAdaptor::JsonClient.default_request_headers(MonzoAdaptor::RestApi.user_agent_products))
              .to_return(status: 200, body: "{}")
 
       oauth.refresh("refresh_token")
@@ -127,7 +127,7 @@ RSpec.describe MonzoAdaptor::OAuth do
 
     it "sends the same Accept and User-Agent headers as the API client on logout" do
       stub = stub_request(:post, described_class::LOGOUT_URL)
-             .with(headers: ApiAdaptor::JsonClient.default_request_headers
+             .with(headers: ApiAdaptor::JsonClient.default_request_headers(MonzoAdaptor::RestApi.user_agent_products)
                               .merge("Authorization" => "Bearer access_token"))
              .to_return(status: 200, body: "")
 
