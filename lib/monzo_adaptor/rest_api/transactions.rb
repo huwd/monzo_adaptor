@@ -26,11 +26,14 @@ module MonzoAdaptor
       # @param [String, nil] since RFC3339 timestamp or object id
       # @param [String, nil] before RFC3339 timestamp
       # @param [Integer, nil] limit Results per page (default 30, max 100)
+      # @param [Array<String>, nil] expand Fields to expand on every
+      #   transaction, e.g. ["merchant"]
       #
       # @return [Hash] the list of transactions
-      def get_transactions(account_id, since: nil, before: nil, limit: nil)
+      def get_transactions(account_id, since: nil, before: nil, limit: nil, expand: nil)
         get_json(api_url("/transactions",
-                         query: { account_id: account_id, since: since, before: before, limit: limit }))
+                         query: { account_id: account_id, since: since, before: before, limit: limit,
+                                  "expand[]" => expand }))
       end
 
       # Monzo's largest page of transactions
@@ -50,17 +53,19 @@ module MonzoAdaptor
       # @param [String, nil] since RFC3339 timestamp or transaction id to start after
       # @param [String, nil] before RFC3339 timestamp to stop before
       # @param [Integer] page_size Transactions to fetch per request, at most 100
+      # @param [Array<String>, nil] expand Fields to expand on every
+      #   transaction, e.g. ["merchant"]
       #
       # @yieldparam [Hash] transaction each transaction, oldest first
       #
       # @return [Enumerator<Hash>, nil] an Enumerator when no block is given;
       #   it fetches each page only when it is needed
-      def each_transaction(account_id, since: nil, before: nil, page_size: MAX_PAGE_SIZE, &block)
-        return enum_for(__method__, account_id, since: since, before: before, page_size: page_size) unless block
+      def each_transaction(account_id, since: nil, before: nil, page_size: MAX_PAGE_SIZE, expand: nil, &block)
+        return enum_for(__method__, account_id, since:, before:, page_size:, expand:) unless block
 
         cursor = since
         loop do
-          page = get_transactions(account_id, since: cursor, before: before, limit: page_size)
+          page = get_transactions(account_id, since: cursor, before: before, limit: page_size, expand: expand)
                  .to_hash.fetch("transactions")
           page.each(&block)
           break if page.size < page_size
