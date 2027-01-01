@@ -3,5 +3,5 @@
 module MonzoAdaptor
   # Gem version. Merging a change to it releases the gem; see "Releases"
   # in CLAUDE.md.
-  VERSION = "1.0.0"
+  VERSION = "1.1.0"
 end
